@@ -99,7 +99,9 @@ No key or secret is stored in the repository.
 ## Notes
 
 - The library and key are per-browser. Clearing site data removes them.
-- The library is stored under `movie.library.v2`; the theme under `movie.theme`;
+- The library is stored under `movie.library.v3`; the theme under `movie.theme`;
   the content language under `movie.language`; genre labels under
   `movie.genres.v1`; the key under `movie.tmdbToken`.
+- The library starts empty. Nothing is seeded or imported automatically — likes,
+  watchlist items and favorites only appear after you add them.
 - This product uses the TMDB API but is not endorsed or certified by TMDB.

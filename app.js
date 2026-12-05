@@ -23,8 +23,7 @@
   const IMAGE_BASE = "https://image.tmdb.org/t/p";
 
   const TOKEN_KEY = "movie.tmdbToken";
-  const LIBRARY_KEY = "movie.library.v2";
-  const LEGACY_LIST_KEY = "movie.toSee.v1";
+  const LIBRARY_KEY = "movie.library.v3";
   const THEME_KEY = "movie.theme";
   const LANG_KEY = "movie.language";
   const GENRES_KEY = "movie.genres.v1";
@@ -115,6 +114,9 @@
     sun: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>`,
     moon: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5Z"/></svg>`,
     chevron: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>`,
+    pencil: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>`,
+    list: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M8 6h13M8 12h13M8 18h13"/><path d="M3 6h.01M3 12h.01M3 18h.01"/></svg>`,
+    check: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>`,
     arrowUpRight: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17 17 7M8 7h9v9"/></svg>`,
     play: `<svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5.2c0-.9 1-1.4 1.7-.9l10.1 6.8c.7.5.7 1.5 0 2L9.7 19.7c-.7.5-1.7 0-1.7-.9V5.2Z"/></svg>`,
   };
@@ -254,29 +256,8 @@
       }
     } catch {}
 
-    // Bring the old single "To-see" list forward as a watchlist.
-    try {
-      const legacy = JSON.parse(localStorage.getItem(LEGACY_LIST_KEY) || "[]");
-      if (Array.isArray(legacy) && legacy.length) {
-        const migrated = legacy
-          .map((entry) =>
-            cleanStoredItem({
-              ...entry,
-              liked: false,
-              watchlist: true,
-              favorite: false,
-              watchlistAt: entry.addedAt || Date.now(),
-            })
-          )
-          .filter(Boolean);
-
-        if (migrated.length) {
-          localStorage.setItem(LIBRARY_KEY, JSON.stringify(migrated));
-          return migrated;
-        }
-      }
-    } catch {}
-
+    // Start empty on purpose. Older demo lists are never imported, so a fresh
+    // visit never arrives pre-filled with likes, watchlist items or favorites.
     return [];
   }
 
@@ -573,28 +554,42 @@
   }
 
   function syncLanguageSelect() {
-    document.querySelectorAll("[data-language-select]").forEach((select) => {
-      if (!select.options.length) {
-        select.innerHTML = LANGUAGES.map(
-          (language) =>
-            `<option value="${escapeHtml(language.code)}">${escapeHtml(
-              language.label
-            )}</option>`
-        ).join("");
-      }
+    const dropdown = document.querySelector('[data-dropdown="language"]');
+    if (!dropdown) return;
 
-      select.value = state.language;
-      select.disabled = state.translating;
-      select.setAttribute("aria-busy", state.translating ? "true" : "false");
+    const menu = dropdown.querySelector(".dropdown-menu");
+    if (menu && !menu.children.length) {
+      menu.innerHTML = LANGUAGES.map(
+        (language) => `
+          <button
+            type="button"
+            class="dropdown-option"
+            role="option"
+            data-dropdown-option="${escapeHtml(language.code)}"
+            aria-selected="false"
+          >${escapeHtml(language.label)}</button>`
+      ).join("");
+    }
 
-      const wrap = select.closest(".lang-select");
-      if (!wrap) return;
+    dropdown.dataset.value = state.language;
+    dropdown.classList.toggle("is-loading", state.translating);
+    dropdown.classList.toggle("is-disabled", state.translating);
 
-      wrap.classList.toggle("is-loading", state.translating);
-      wrap.title = `Content language: ${languageLabel(state.language)}`;
+    const trigger = dropdown.querySelector(".dropdown-trigger");
+    if (trigger) {
+      trigger.setAttribute("aria-busy", state.translating ? "true" : "false");
+      trigger.title = `Content language: ${languageLabel(state.language)}`;
+    }
 
-      const current = wrap.querySelector("[data-lang-current]");
-      if (current) current.textContent = languageShort(state.language);
+    const current = dropdown.querySelector("[data-dropdown-label]");
+    if (current) current.textContent = languageShort(state.language);
+
+    syncDropdownAria(dropdown, languageShort(state.language));
+
+    dropdown.querySelectorAll("[data-dropdown-option]").forEach((option) => {
+      const on = option.getAttribute("data-dropdown-option") === state.language;
+      option.classList.toggle("is-selected", on);
+      option.setAttribute("aria-selected", String(on));
     });
   }
 
@@ -1008,6 +1003,205 @@
       </div>`;
   }
 
+  /* ------------------------------------------------------------
+   * Custom dropdowns
+   * ---------------------------------------------------------- */
+
+  function dropdownHtml({
+    kind,
+    name = "",
+    field = "",
+    value = "",
+    options = [],
+    label = "",
+    compact = false,
+    icon = "",
+    className = "",
+  }) {
+    const selected =
+      options.find((option) => option.value === value) || options[0];
+    const current =
+      compact && kind === "language"
+        ? languageShort(value || (selected && selected.value) || "en")
+        : selected
+        ? selected.label
+        : "";
+
+    const attrs = [
+      `data-dropdown="${kind}"`,
+      name ? `data-dropdown-name="${escapeHtml(name)}"` : "",
+      field ? `data-dropdown-field="${escapeHtml(field)}"` : "",
+      label ? `data-dropdown-title="${escapeHtml(label)}"` : "",
+      compact ? "data-dropdown-compact" : "",
+    ]
+      .filter(Boolean)
+      .join(" ");
+
+    const labelAttr = label ? `aria-label="${escapeHtml(label)}"` : "";
+    const triggerLabel =
+      label && current
+        ? `aria-label="${escapeHtml(`${label}: ${current}`)}"`
+        : labelAttr;
+
+    return `
+      <div class="dropdown ${className}" ${attrs} data-value="${escapeHtml(
+      value || ""
+    )}">
+        <button
+          type="button"
+          class="dropdown-trigger"
+          aria-haspopup="listbox"
+          aria-expanded="false"
+          ${triggerLabel}
+        >
+          ${icon ? `<span class="dropdown-icon">${icon}</span>` : ""}
+          <span class="dropdown-label" data-dropdown-label>${escapeHtml(
+            current
+          )}</span>
+          ${icons.chevron}
+        </button>
+        <div class="dropdown-menu" role="listbox" ${labelAttr} hidden>
+          ${options
+            .map(
+              (option) => `
+            <button
+              type="button"
+              class="dropdown-option ${
+                option.value === value ? "is-selected" : ""
+              }"
+              role="option"
+              data-dropdown-option="${escapeHtml(option.value)}"
+              aria-selected="${option.value === value}"
+            >${escapeHtml(option.label)}</button>`
+            )
+            .join("")}
+        </div>
+      </div>`;
+  }
+
+  // Keep the trigger's accessible name in step with the visible value, so the
+  // two never disagree (a common screen-reader mismatch).
+  function syncDropdownAria(dropdown, current) {
+    const trigger = dropdown.querySelector(".dropdown-trigger");
+    if (!trigger) return;
+
+    const base = dropdown.dataset.dropdownTitle;
+    if (!base) return;
+
+    trigger.setAttribute(
+      "aria-label",
+      current ? `${base}: ${current}` : base
+    );
+  }
+
+  function setDropdownOptions(dropdown, options, value) {
+    if (!dropdown) return;
+
+    const menu = dropdown.querySelector(".dropdown-menu");
+    if (menu) {
+      menu.innerHTML = options
+        .map(
+          (option) => `
+          <button
+            type="button"
+            class="dropdown-option ${
+              option.value === value ? "is-selected" : ""
+            }"
+            role="option"
+            data-dropdown-option="${escapeHtml(option.value)}"
+            aria-selected="${option.value === value}"
+          >${escapeHtml(option.label)}</button>`
+        )
+        .join("");
+    }
+
+    const chosen =
+      options.find((option) => option.value === value) || options[0];
+    const label = dropdown.querySelector("[data-dropdown-label]");
+    if (label) label.textContent = chosen ? chosen.label : "";
+    dropdown.dataset.value = value || "";
+    syncDropdownAria(dropdown, chosen ? chosen.label : "");
+  }
+
+  function manualGenreOptions() {
+    const map = state.genres[state.manual.type] || {};
+    const labels = [...new Set(Object.values(map))].sort((a, b) =>
+      a.localeCompare(b, state.language)
+    );
+
+    return [
+      { value: "", label: "Choose a genre" },
+      ...labels.map((label) => ({ value: label, label })),
+    ];
+  }
+
+  function refreshManualGenres() {
+    const dropdown = document.querySelector('[data-dropdown="genre-pick"]');
+    if (dropdown) setDropdownOptions(dropdown, manualGenreOptions(), "");
+  }
+
+  function closeDropdowns(except) {
+    document.querySelectorAll("[data-dropdown].is-open").forEach((dropdown) => {
+      if (dropdown === except) return;
+
+      dropdown.classList.remove("is-open");
+
+      const trigger = dropdown.querySelector(".dropdown-trigger");
+      if (trigger) trigger.setAttribute("aria-expanded", "false");
+
+      const menu = dropdown.querySelector(".dropdown-menu");
+      if (menu) menu.hidden = true;
+    });
+  }
+
+  function chooseDropdown(dropdown, value) {
+    if (!dropdown) return;
+
+    const kind = dropdown.dataset.dropdown;
+    dropdown.dataset.value = value;
+
+    const options = [
+      ...dropdown.querySelectorAll("[data-dropdown-option]"),
+    ];
+    const chosen = options.find(
+      (option) => option.getAttribute("data-dropdown-option") === value
+    );
+
+    options.forEach((option) => {
+      const on = option === chosen;
+      option.classList.toggle("is-selected", on);
+      option.setAttribute("aria-selected", String(on));
+    });
+
+    const labelText =
+      kind === "language"
+        ? languageShort(value)
+        : chosen
+        ? chosen.textContent
+        : "";
+
+    const label = dropdown.querySelector("[data-dropdown-label]");
+    if (label) label.textContent = labelText;
+
+    syncDropdownAria(dropdown, labelText);
+
+    closeDropdowns();
+
+    if (kind === "language") {
+      changeLanguage(value);
+      return;
+    }
+
+    if (kind === "filter") {
+      const name = dropdown.dataset.dropdownName;
+      const field = dropdown.dataset.dropdownField;
+      if (state.filters[name] && field) {
+        state.filters[name][field] = value;
+        renderRoute();
+      }
+    }
+  }
+
   function toolbarHtml(name, shown, total) {
     const filter = state.filters[name];
 
@@ -1027,42 +1221,24 @@
       )
       .join("");
 
-    const sortOptions = Object.entries(SORTS)
-      .map(
-        ([value, label]) =>
-          `<option value="${value}" ${
-            filter.sort === value ? "selected" : ""
-          }>${label}</option>`
-      )
-      .join("");
+    const sortOptions = Object.entries(SORTS).map(([value, label]) => ({
+      value,
+      label,
+    }));
 
     const genres = collectionGenres(name);
 
     const genreOptions = [
-      `<option value="all" ${
-        filter.genre === "all" ? "selected" : ""
-      }>All genres</option>`,
-      ...genres.map(
-        (label) =>
-          `<option value="${escapeHtml(label)}" ${
-            filter.genre === label ? "selected" : ""
-          }>${escapeHtml(label)}</option>`
-      ),
-    ].join("");
+      { value: "all", label: "All genres" },
+      ...genres.map((label) => ({ value: label, label })),
+    ];
 
     const ratingOptions = [
-      ["all", "Any rating"],
-      ["7", "7+ rating"],
-      ["8", "8+ rating"],
-      ["9", "9+ rating"],
-    ]
-      .map(
-        ([value, label]) =>
-          `<option value="${value}" ${
-            filter.rating === value ? "selected" : ""
-          }>${label}</option>`
-      )
-      .join("");
+      { value: "all", label: "Any rating" },
+      { value: "7", label: "7+ rating" },
+      { value: "8", label: "8+ rating" },
+      { value: "9", label: "9+ rating" },
+    ];
 
     return `
       <div class="toolbar glass">
@@ -1070,29 +1246,35 @@
           ${typeButtons}
         </div>
 
-        <label class="select-wrap">
-          <span class="sr-only">Genre</span>
-          <select data-genre="${name}" aria-label="Filter by genre">
-            ${genreOptions}
-          </select>
-          ${icons.chevron}
-        </label>
+        ${dropdownHtml({
+          kind: "filter",
+          name,
+          field: "genre",
+          value: filter.genre,
+          options: genreOptions,
+          label: "Filter by genre",
+          className: "toolbar-select",
+        })}
 
-        <label class="select-wrap">
-          <span class="sr-only">Rating</span>
-          <select data-rating="${name}" aria-label="Filter by rating">
-            ${ratingOptions}
-          </select>
-          ${icons.chevron}
-        </label>
+        ${dropdownHtml({
+          kind: "filter",
+          name,
+          field: "rating",
+          value: filter.rating,
+          options: ratingOptions,
+          label: "Filter by rating",
+          className: "toolbar-select",
+        })}
 
-        <label class="select-wrap">
-          <span class="sr-only">Sort</span>
-          <select data-sort="${name}" aria-label="Sort titles">
-            ${sortOptions}
-          </select>
-          ${icons.chevron}
-        </label>
+        ${dropdownHtml({
+          kind: "filter",
+          name,
+          field: "sort",
+          value: filter.sort,
+          options: sortOptions,
+          label: "Sort titles",
+          className: "toolbar-select",
+        })}
 
         <span class="toolbar-count">
           ${shown} of ${total} title${total === 1 ? "" : "s"}
@@ -1153,11 +1335,11 @@
         </button>
 
         <div class="card-body">
-          <h3 class="card-title">
+          <h2 class="card-title">
             <button type="button" data-open="${escapeHtml(key)}">
               ${escapeHtml(item.title)}
             </button>
-          </h3>
+          </h2>
           <p class="card-meta">${escapeHtml(meta)}</p>
           <div class="actions">
             ${LIST_KEYS.map((list) => pillHtml(item, list)).join("")}
@@ -1300,12 +1482,10 @@
       .join("");
 
     const listOptions = [
-      ["watchlist", "Watchlist"],
-      ["liked", "Movies I like"],
-      ["favorite", "Favorites"],
-    ]
-      .map(([value, label]) => `<option value="${value}">${label}</option>`)
-      .join("");
+      { value: "watchlist", label: "Watchlist" },
+      { value: "liked", label: "Movies I like" },
+      { value: "favorite", label: "Favorites" },
+    ];
 
     return `
       <section class="page">
@@ -1410,25 +1590,48 @@
               />
             </label>
 
-            <label class="field">
-              <span>Genres</span>
-              <input
-                id="manual-genres"
-                name="genres"
-                type="text"
-                maxlength="120"
-                placeholder="Drama, Sci-Fi"
-                autocomplete="off"
-              />
-            </label>
+            <div class="field genre-field" data-genre-field>
+              <span>Genres <em>optional</em></span>
+              <div class="genre-control">
+                <div class="genre-picker">
+                  ${dropdownHtml({
+                    kind: "genre-pick",
+                    value: "",
+                    options: manualGenreOptions(),
+                    label: "Genre",
+                    className: "genre-dropdown",
+                  })}
+                </div>
+                <input
+                  id="manual-genres"
+                  name="genres"
+                  class="genre-custom"
+                  type="text"
+                  maxlength="120"
+                  placeholder="Drama, Sci-Fi"
+                  autocomplete="off"
+                  aria-label="Type genres, separated by commas"
+                />
+                <button
+                  type="button"
+                  class="genre-mode"
+                  data-genre-mode
+                  aria-label="Type a custom genre"
+                  title="Type a custom genre"
+                >${icons.pencil}</button>
+              </div>
+            </div>
 
-            <label class="field">
+            <div class="field">
               <span>Add to</span>
-              <span class="select-wrap manual-select">
-                <select id="manual-list" name="list">${listOptions}</select>
-                ${icons.chevron}
-              </span>
-            </label>
+              ${dropdownHtml({
+                kind: "list",
+                value: "watchlist",
+                options: listOptions,
+                label: "Add to",
+                className: "manual-select",
+              })}
+            </div>
 
             <label class="field field-wide">
               <span>Poster URL <em>optional</em></span>
@@ -1652,17 +1855,32 @@
       ? Math.min(10, Math.max(0, ratingValue))
       : 0;
 
-    const genresInput = document.getElementById("manual-genres");
-    const customGenres = [...new Set(
-      String(genresInput ? genresInput.value : "")
-        .split(/[,;]/)
-        .map((genre) => genre.trim())
-        .filter(Boolean)
-    )].slice(0, 8);
+    const genreField = document.querySelector("[data-genre-field]");
+    const typing = genreField
+      ? genreField.classList.contains("is-typing")
+      : true;
+    let customGenres = [];
 
-    const listSelect = document.getElementById("manual-list");
-    const list =
-      listSelect && LISTS[listSelect.value] ? listSelect.value : "watchlist";
+    if (typing) {
+      const genresInput = document.getElementById("manual-genres");
+      customGenres = [
+        ...new Set(
+          String(genresInput ? genresInput.value : "")
+            .split(/[,;]/)
+            .map((genre) => genre.trim())
+            .filter(Boolean)
+        ),
+      ].slice(0, 8);
+    } else {
+      const picker = document.querySelector('[data-dropdown="genre-pick"]');
+      if (picker && picker.dataset.value) {
+        customGenres = [picker.dataset.value];
+      }
+    }
+
+    const listDropdown = document.querySelector('[data-dropdown="list"]');
+    const listValue = listDropdown ? listDropdown.dataset.value : "";
+    const list = LISTS[listValue] ? listValue : "watchlist";
 
     const overviewInput = document.getElementById("manual-overview");
     const overview = overviewInput
@@ -1719,7 +1937,12 @@
 
   function enterAdd() {
     ensureGenres().then(() => {
-      if (!state.showSetup) renderAddResults();
+      if (state.showSetup) return;
+      if (state.search.source === "manual") {
+        renderRoute();
+      } else {
+        renderAddResults();
+      }
     });
 
     if (
@@ -1822,7 +2045,7 @@
    * Library mutations
    * ---------------------------------------------------------- */
 
-  function toggleList(key, list) {
+  function toggleList(key, list, sourceCard) {
     const media = findMedia(key);
     if (!media) return;
 
@@ -1871,6 +2094,47 @@
     }
 
     syncPills(key, media);
+
+    if (nowOn) playSaveTransition(sourceCard, list);
+  }
+
+  // A small, quiet "saved" beat when a title is added from a card. It is only
+  // a preview effect; the library state has already been written above.
+  function playSaveTransition(card, list) {
+    const navName = list === "favorite" ? "favorites" : list;
+
+    document.querySelectorAll(`[data-nav="${navName}"]`).forEach((element) => {
+      element.classList.remove("is-receiving");
+      void element.offsetWidth;
+      element.classList.add("is-receiving");
+      setTimeout(() => element.classList.remove("is-receiving"), 950);
+    });
+
+    if (!card || !card.isConnected) return;
+
+    const poster = card.querySelector(".poster");
+    if (!poster) return;
+
+    const messages = {
+      liked: "Liked",
+      watchlist: "Saved to watchlist",
+      favorite: "Added to favorites",
+    };
+
+    const layer = document.createElement("span");
+    layer.className = "save-layer";
+    layer.innerHTML = `<span class="save-layer-inner">${icons.check}<span>${
+      messages[list] || "Saved"
+    }</span></span>`;
+
+    poster.appendChild(layer);
+    card.classList.add("is-saving");
+
+    setTimeout(() => {
+      layer.classList.add("is-out");
+      card.classList.remove("is-saving");
+      setTimeout(() => layer.remove(), 320);
+    }, 760);
   }
 
   function toast(message) {
@@ -2151,6 +2415,57 @@
     document.addEventListener("click", (event) => {
       const target = event.target;
 
+      const dropdownTrigger = target.closest(".dropdown-trigger");
+      if (dropdownTrigger) {
+        const dropdown = dropdownTrigger.closest("[data-dropdown]");
+        if (dropdown && !dropdown.classList.contains("is-disabled")) {
+          event.preventDefault();
+          const open = dropdown.classList.contains("is-open");
+          closeDropdowns();
+          if (!open) {
+            dropdown.classList.add("is-open");
+            dropdownTrigger.setAttribute("aria-expanded", "true");
+            const menu = dropdown.querySelector(".dropdown-menu");
+            if (menu) menu.hidden = false;
+          }
+        }
+        return;
+      }
+
+      const dropdownOption = target.closest("[data-dropdown-option]");
+      if (dropdownOption) {
+        event.preventDefault();
+        chooseDropdown(
+          dropdownOption.closest("[data-dropdown]"),
+          dropdownOption.getAttribute("data-dropdown-option")
+        );
+        return;
+      }
+
+      if (!target.closest("[data-dropdown]")) closeDropdowns();
+
+      const genreMode = target.closest("[data-genre-mode]");
+      if (genreMode) {
+        const field = genreMode.closest("[data-genre-field]");
+        const typing = field.classList.toggle("is-typing");
+        genreMode.innerHTML = typing ? icons.list : icons.pencil;
+        genreMode.setAttribute(
+          "aria-label",
+          typing ? "Choose a genre from the list" : "Type a custom genre"
+        );
+        genreMode.title = genreMode.getAttribute("aria-label");
+
+        if (typing) {
+          const picker = field.querySelector('[data-dropdown="genre-pick"]');
+          const input = field.querySelector("#manual-genres");
+          if (picker && input && picker.dataset.value && !input.value) {
+            input.value = picker.dataset.value;
+          }
+          if (input) input.focus();
+        }
+        return;
+      }
+
       const source = target.closest("[data-source]");
       if (source) {
         state.search.source = source.getAttribute("data-source");
@@ -2181,6 +2496,7 @@
             button.getAttribute("data-manual-type") === state.manual.type
           );
         });
+        refreshManualGenres();
         return;
       }
 
@@ -2221,7 +2537,8 @@
         event.preventDefault();
         toggleList(
           toggle.getAttribute("data-key"),
-          toggle.getAttribute("data-toggle")
+          toggle.getAttribute("data-toggle"),
+          toggle.closest(".card")
         );
         return;
       }
@@ -2291,38 +2608,12 @@
         }
       }
 
+      if (event.key === "Escape") {
+        closeDropdowns();
+      }
+
       if (event.key === "Escape" && state.modalKey) {
         closeModal();
-      }
-    });
-
-    document.addEventListener("change", (event) => {
-      if (
-        event.target.matches &&
-        event.target.matches("[data-language-select]")
-      ) {
-        changeLanguage(event.target.value);
-        return;
-      }
-
-      const sort = event.target.closest("[data-sort]");
-      if (sort) {
-        state.filters[sort.getAttribute("data-sort")].sort = sort.value;
-        renderRoute();
-        return;
-      }
-
-      const genre = event.target.closest("[data-genre]");
-      if (genre) {
-        state.filters[genre.getAttribute("data-genre")].genre = genre.value;
-        renderRoute();
-        return;
-      }
-
-      const rating = event.target.closest("[data-rating]");
-      if (rating) {
-        state.filters[rating.getAttribute("data-rating")].rating = rating.value;
-        renderRoute();
       }
     });
 

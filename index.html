@@ -9,6 +9,7 @@
       content="A private movie and series library: likes, watchlist, favorites, manual entries and TMDB search."
     />
     <meta name="theme-color" content="#050506" id="theme-color" />
+    <link rel="icon" href="favicon.svg" type="image/svg+xml" />
     <script>
       // Apply the saved theme and content language before the page paints, so
       // there is no flash of the wrong theme or document language.
@@ -19,7 +20,7 @@
           localStorage.getItem("movie.language") || "en-US";
       } catch {}
     </script>
-    <link rel="stylesheet" href="styles.css" />
+    <link rel="stylesheet" href="styles.css?v=3" />
   </head>
   <body>
     <div class="aurora" aria-hidden="true"></div>
@@ -50,18 +51,21 @@
           <span>Add</span>
         </a>
 
-        <label class="lang-select" title="Content language">
-          <span class="sr-only">Content language</span>
-          <svg class="lang-globe" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true">
-            <circle cx="12" cy="12" r="9" />
-            <path d="M3 12h18M12 3c2.7 3 2.7 15 0 18M12 3c-2.7 3-2.7 15 0 18" />
-          </svg>
-          <span class="lang-current" data-lang-current>EN</span>
-          <svg class="lang-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <path d="m6 9 6 6 6-6" />
-          </svg>
-          <select id="language-select" data-language-select aria-label="Content language"></select>
-        </label>
+        <div class="lang-select dropdown" data-dropdown="language" data-dropdown-title="Content language" data-dropdown-compact>
+          <button class="dropdown-trigger" type="button" aria-haspopup="listbox" aria-expanded="false" aria-label="Content language: EN" title="Content language">
+            <span class="dropdown-icon">
+              <svg class="lang-globe" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true">
+                <circle cx="12" cy="12" r="9" />
+                <path d="M3 12h18M12 3c2.7 3 2.7 15 0 18M12 3c-2.7 3-2.7 15 0 18" />
+              </svg>
+            </span>
+            <span class="lang-current" data-dropdown-label>EN</span>
+            <svg class="lang-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="m6 9 6 6 6-6" />
+            </svg>
+          </button>
+          <div class="dropdown-menu lang-menu" role="listbox" aria-label="Content language" hidden></div>
+        </div>
 
         <button id="theme-toggle" class="icon-btn" type="button" aria-label="Switch theme"></button>
       </div>
@@ -107,6 +111,6 @@
     <div id="modal-root"></div>
     <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
-    <script src="app.js"></script>
+    <script src="app.js?v=3"></script>
   </body>
 </html>

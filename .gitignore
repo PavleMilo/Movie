@@ -1,0 +1,10 @@
+# Archived Next.js version (local only, not part of the website)
+_nextjs_version/
+
+# Secrets and environment files
+.env*
+!.env.example
+
+# OS junk
+.DS_Store
+Thumbs.db

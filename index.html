@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>Movie — your private film &amp; TV library</title>
+    <meta
+      name="description"
+      content="A private movie and series library: likes, watchlist, favorites, manual entries and TMDB search."
+    />
+    <meta name="theme-color" content="#050506" id="theme-color" />
+    <script>
+      // Apply the saved theme and content language before the page paints, so
+      // there is no flash of the wrong theme or document language.
+      try {
+        document.documentElement.dataset.theme =
+          localStorage.getItem("movie.theme") || "dark";
+        document.documentElement.lang =
+          localStorage.getItem("movie.language") || "en-US";
+      } catch {}
+    </script>
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <div class="aurora" aria-hidden="true"></div>
+    <div class="grain" aria-hidden="true"></div>
+
+    <header class="site-header">
+      <a class="brand" href="#/" aria-label="Movie home">
+        <span class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="3" y="4" width="18" height="16" rx="3" />
+            <path d="M7 4v16M17 4v16M3 9h4M3 15h4M17 9h4M17 15h4" />
+          </svg>
+        </span>
+        <span class="brand-name">Movie</span>
+      </a>
+
+      <nav class="nav" aria-label="Main">
+        <a class="nav-link" href="#/" data-nav="liked">Movies</a>
+        <a class="nav-link" href="#/watchlist" data-nav="watchlist">Watchlist</a>
+        <a class="nav-link" href="#/favorites" data-nav="favorites">Favorites</a>
+      </nav>
+
+      <div class="header-actions">
+        <a class="btn btn-primary btn-add" href="#/add" data-nav="add">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+            <path d="M12 5v14M5 12h14" />
+          </svg>
+          <span>Add</span>
+        </a>
+
+        <label class="lang-select" title="Content language">
+          <span class="sr-only">Content language</span>
+          <svg class="lang-globe" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true">
+            <circle cx="12" cy="12" r="9" />
+            <path d="M3 12h18M12 3c2.7 3 2.7 15 0 18M12 3c-2.7 3-2.7 15 0 18" />
+          </svg>
+          <span class="lang-current" data-lang-current>EN</span>
+          <svg class="lang-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="m6 9 6 6 6-6" />
+          </svg>
+          <select id="language-select" data-language-select aria-label="Content language"></select>
+        </label>
+
+        <button id="theme-toggle" class="icon-btn" type="button" aria-label="Switch theme"></button>
+      </div>
+    </header>
+
+    <main id="app" class="container"></main>
+
+    <footer class="site-footer">
+      <p class="attribution">
+        This product uses the TMDB API but is not endorsed or certified by TMDB.
+      </p>
+      <button id="token-btn" class="link-btn" type="button">Change API key</button>
+    </footer>
+
+    <nav class="tabbar" aria-label="Main">
+      <a href="#/" data-nav="liked">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="3" y="4" width="18" height="16" rx="3" />
+          <path d="M7 4v16M17 4v16M3 9h4M3 15h4M17 9h4M17 15h4" />
+        </svg>
+        <span>Movies</span>
+      </a>
+      <a href="#/watchlist" data-nav="watchlist">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M6 3h12a1 1 0 0 1 1 1v17l-7-4-7 4V4a1 1 0 0 1 1-1Z" />
+        </svg>
+        <span>Watchlist</span>
+      </a>
+      <a href="#/favorites" data-nav="favorites">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+          <path d="m12 3 2.9 5.9 6.5.9-4.7 4.6 1.1 6.5L12 17.8 6.2 20.9l1.1-6.5L2.6 9.8l6.5-.9L12 3Z" />
+        </svg>
+        <span>Favorites</span>
+      </a>
+      <a href="#/add" data-nav="add">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round">
+          <path d="M12 5v14M5 12h14" />
+        </svg>
+        <span>Add</span>
+      </a>
+    </nav>
+
+    <div id="modal-root"></div>
+    <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+    <script src="app.js"></script>
+  </body>
+</html>

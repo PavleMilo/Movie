@@ -3,9 +3,9 @@
  */
 window.MOVIE_I18N = {
   en: {
-    appTitle: "Movie: your private film & TV library",
+    appTitle: "Movi: your private film & TV library",
     untitled: "Untitled",
-    home: "Movie home",
+    home: "Movi home",
     mainNav: "Main",
     movies: "Movies",
     watchlist: "Watchlist",
@@ -89,7 +89,7 @@ window.MOVIE_I18N = {
     settings: "Settings",
     oneTimeSetup: "One-time setup",
     replaceKey: "Replace your API key",
-    welcome: "Welcome to Movie",
+    welcome: "Welcome to Movi",
     setupIntro:
       "Paste a TMDB API key or read access token. It is stored only in this browser and is never committed to GitHub.",
     tokenPlaceholder: "API key (v3) or read token (v4)",
@@ -193,9 +193,9 @@ window.MOVIE_I18N = {
   },
 
   sr: {
-    appTitle: "Movie: vaša privatna filmska i TV biblioteka",
+    appTitle: "Movi: vaša privatna filmska i TV biblioteka",
     untitled: "Bez naslova",
-    home: "Početna stranica Movie",
+    home: "Početna stranica Movi",
     mainNav: "Glavna navigacija",
     movies: "Filmovi",
     watchlist: "Lista za gledanje",
@@ -279,7 +279,7 @@ window.MOVIE_I18N = {
     settings: "Podešavanja",
     oneTimeSetup: "Početno podešavanje",
     replaceKey: "Zameni API ključ",
-    welcome: "Dobro došli u Movie",
+    welcome: "Dobro došli u Movi",
     setupIntro:
       "Nalepite TMDB API ključ ili pristupni token. Čuva se samo u ovom pregledaču i nikada se ne šalje na GitHub.",
     tokenPlaceholder: "API ključ (v3) ili pristupni token (v4)",
@@ -386,9 +386,9 @@ window.MOVIE_I18N = {
   },
 
   es: {
-    appTitle: "Movie: tu biblioteca privada de cine y TV",
+    appTitle: "Movi: tu biblioteca privada de cine y TV",
     untitled: "Sin título",
-    home: "Inicio de Movie",
+    home: "Inicio de Movi",
     mainNav: "Principal",
     movies: "Películas",
     watchlist: "Por ver",
@@ -473,7 +473,7 @@ window.MOVIE_I18N = {
     settings: "Ajustes",
     oneTimeSetup: "Configuración inicial",
     replaceKey: "Sustituir tu clave de API",
-    welcome: "Bienvenido a Movie",
+    welcome: "Bienvenido a Movi",
     setupIntro:
       "Pega una clave de API de TMDB o un token de acceso de lectura. Solo se guarda en este navegador y nunca se envía a GitHub.",
     tokenPlaceholder: "Clave de API (v3) o token de lectura (v4)",
@@ -579,9 +579,9 @@ window.MOVIE_I18N = {
   },
 
   fr: {
-    appTitle: "Movie : votre bibliothèque privée de films et séries",
+    appTitle: "Movi : votre bibliothèque privée de films et séries",
     untitled: "Sans titre",
-    home: "Accueil de Movie",
+    home: "Accueil de Movi",
     mainNav: "Navigation principale",
     movies: "Films",
     watchlist: "À voir",
@@ -668,7 +668,7 @@ window.MOVIE_I18N = {
     settings: "Paramètres",
     oneTimeSetup: "Configuration initiale",
     replaceKey: "Remplacer votre clé API",
-    welcome: "Bienvenue dans Movie",
+    welcome: "Bienvenue dans Movi",
     setupIntro:
       "Collez une clé API TMDB ou un jeton d'accès en lecture. Il est stocké uniquement dans ce navigateur et n'est jamais envoyé sur GitHub.",
     tokenPlaceholder: "Clé API (v3) ou jeton de lecture (v4)",
@@ -778,9 +778,9 @@ window.MOVIE_I18N = {
   },
 
   de: {
-    appTitle: "Movie: deine private Film- und Serienbibliothek",
+    appTitle: "Movi: deine private Film- und Serienbibliothek",
     untitled: "Ohne Titel",
-    home: "Movie-Startseite",
+    home: "Movi-Startseite",
     mainNav: "Hauptnavigation",
     movies: "Filme",
     watchlist: "Merkliste",
@@ -866,7 +866,7 @@ window.MOVIE_I18N = {
     settings: "Einstellungen",
     oneTimeSetup: "Erste Einrichtung",
     replaceKey: "API-Schlüssel ersetzen",
-    welcome: "Willkommen bei Movie",
+    welcome: "Willkommen bei Movi",
     setupIntro:
       "Füge einen TMDB-API-Schlüssel oder ein Lese-Token ein. Er wird nur in diesem Browser gespeichert und niemals auf GitHub veröffentlicht.",
     tokenPlaceholder: "API-Schlüssel (v3) oder Lese-Token (v4)",
@@ -977,9 +977,9 @@ window.MOVIE_I18N = {
   },
 
   it: {
-    appTitle: "Movie: la tua libreria privata di film e serie TV",
+    appTitle: "Movi: la tua libreria privata di film e serie TV",
     untitled: "Senza titolo",
-    home: "Home di Movie",
+    home: "Home di Movi",
     mainNav: "Navigazione principale",
     movies: "Film",
     watchlist: "Da vedere",
@@ -1064,7 +1064,7 @@ window.MOVIE_I18N = {
     settings: "Impostazioni",
     oneTimeSetup: "Configurazione iniziale",
     replaceKey: "Sostituisci la chiave API",
-    welcome: "Benvenuto in Movie",
+    welcome: "Benvenuto in Movi",
     setupIntro:
       "Incolla una chiave API di TMDB o un token di accesso in lettura. Viene salvato solo in questo browser e non viene mai inviato a GitHub.",
     tokenPlaceholder: "Chiave API (v3) o token di lettura (v4)",
@@ -1178,9 +1178,9 @@ window.MOVIE_I18N = {
   },
 
   pt: {
-    appTitle: "Movie: sua biblioteca privada de filmes e séries",
+    appTitle: "Movi: sua biblioteca privada de filmes e séries",
     untitled: "Sem título",
-    home: "Início do Movie",
+    home: "Início do Movi",
     mainNav: "Navegação principal",
     movies: "Filmes",
     watchlist: "Quero ver",
@@ -1266,7 +1266,7 @@ window.MOVIE_I18N = {
     settings: "Configurações",
     oneTimeSetup: "Configuração inicial",
     replaceKey: "Substituir sua chave de API",
-    welcome: "Bem-vindo ao Movie",
+    welcome: "Bem-vindo ao Movi",
     setupIntro:
       "Cole uma chave de API do TMDB ou um token de acesso de leitura. Ele fica salvo apenas neste navegador e nunca é enviado ao GitHub.",
     tokenPlaceholder: "Chave de API (v3) ou token de leitura (v4)",
@@ -1381,9 +1381,9 @@ window.MOVIE_I18N = {
   },
 
   ru: {
-    appTitle: "Movie: ваша личная библиотека фильмов и сериалов",
+    appTitle: "Movi: ваша личная библиотека фильмов и сериалов",
     untitled: "Без названия",
-    home: "Главная Movie",
+    home: "Главная Movi",
     mainNav: "Основная навигация",
     movies: "Фильмы",
     watchlist: "Буду смотреть",
@@ -1470,7 +1470,7 @@ window.MOVIE_I18N = {
     settings: "Настройки",
     oneTimeSetup: "Первичная настройка",
     replaceKey: "Заменить ключ API",
-    welcome: "Добро пожаловать в Movie",
+    welcome: "Добро пожаловать в Movi",
     setupIntro:
       "Вставьте ключ API TMDB или токен доступа для чтения. Он хранится только в этом браузере и никогда не попадает на GitHub.",
     tokenPlaceholder: "Ключ API (v3) или токен чтения (v4)",
@@ -1585,9 +1585,9 @@ window.MOVIE_I18N = {
   },
 
   uk: {
-    appTitle: "Movie: ваша приватна бібліотека фільмів і серіалів",
+    appTitle: "Movi: ваша приватна бібліотека фільмів і серіалів",
     untitled: "Без назви",
-    home: "Головна Movie",
+    home: "Головна Movi",
     mainNav: "Основна навігація",
     movies: "Фільми",
     watchlist: "Подивитися",
@@ -1674,7 +1674,7 @@ window.MOVIE_I18N = {
     settings: "Налаштування",
     oneTimeSetup: "Початкове налаштування",
     replaceKey: "Замінити ключ API",
-    welcome: "Ласкаво просимо до Movie",
+    welcome: "Ласкаво просимо до Movi",
     setupIntro:
       "Вставте ключ API TMDB або токен доступу для читання. Він зберігається лише в цьому браузері й ніколи не потрапляє на GitHub.",
     tokenPlaceholder: "Ключ API (v3) або токен читання (v4)",
@@ -1789,9 +1789,9 @@ window.MOVIE_I18N = {
   },
 
   ja: {
-    appTitle: "Movie：あなただけの映画・ドラマライブラリ",
+    appTitle: "Movi：あなただけの映画・ドラマライブラリ",
     untitled: "無題",
-    home: "Movie ホーム",
+    home: "Movi ホーム",
     mainNav: "メインナビゲーション",
     movies: "映画",
     watchlist: "見たい作品",
@@ -1876,7 +1876,7 @@ window.MOVIE_I18N = {
     settings: "設定",
     oneTimeSetup: "初回設定",
     replaceKey: "APIキーを変更",
-    welcome: "Movie へようこそ",
+    welcome: "Movi へようこそ",
     setupIntro:
       "TMDB の API キーまたは読み取り用アクセストークンを貼り付けてください。このブラウザにのみ保存され、GitHub には送信されません。",
     tokenPlaceholder: "APIキー（v3）または読み取りトークン（v4）",
@@ -1991,9 +1991,9 @@ window.MOVIE_I18N = {
   },
 
   ko: {
-    appTitle: "Movie: 나만의 영화·드라마 라이브러리",
+    appTitle: "Movi: 나만의 영화·드라마 라이브러리",
     untitled: "제목 없음",
-    home: "Movie 홈",
+    home: "Movi 홈",
     mainNav: "주요 탐색",
     movies: "영화",
     watchlist: "볼 예정",
@@ -2078,7 +2078,7 @@ window.MOVIE_I18N = {
     settings: "설정",
     oneTimeSetup: "최초 설정",
     replaceKey: "API 키 변경",
-    welcome: "Movie에 오신 것을 환영합니다",
+    welcome: "Movi에 오신 것을 환영합니다",
     setupIntro:
       "TMDB API 키 또는 읽기 액세스 토큰을 붙여 넣으세요. 이 브라우저에만 저장되며 GitHub에 절대 전송되지 않습니다.",
     tokenPlaceholder: "API 키(v3) 또는 읽기 토큰(v4)",
@@ -2191,9 +2191,9 @@ window.MOVIE_I18N = {
   },
 
   zh: {
-    appTitle: "Movie：你的私人电影与剧集库",
+    appTitle: "Movi：你的私人电影与剧集库",
     untitled: "无标题",
-    home: "Movie 首页",
+    home: "Movi 首页",
     mainNav: "主导航",
     movies: "电影",
     watchlist: "待看",
@@ -2277,7 +2277,7 @@ window.MOVIE_I18N = {
     settings: "设置",
     oneTimeSetup: "首次设置",
     replaceKey: "替换 API 密钥",
-    welcome: "欢迎使用 Movie",
+    welcome: "欢迎使用 Movi",
     setupIntro:
       "粘贴 TMDB API 密钥或读取访问令牌。它只保存在此浏览器中，绝不会提交到 GitHub。",
     tokenPlaceholder: "API 密钥（v3）或读取令牌（v4）",

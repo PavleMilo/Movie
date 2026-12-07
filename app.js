@@ -1,5 +1,5 @@
 /*
- * Movie — a private, browser-only film & TV library.
+ * Movi — a private, browser-only film & TV library.
  *
  * Three collections share one library:
  *   liked      → the Movies (home) page

@@ -1,4 +1,4 @@
-# Movie — a private film & TV library
+# Movi — a private film & TV library
 
 A tiny, personal movie and series library powered by TMDB. It is a static site:
 plain HTML, CSS and JavaScript, with everything saved in your browser through

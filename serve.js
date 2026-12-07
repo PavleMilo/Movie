@@ -58,6 +58,6 @@ const server = http.createServer((request, response) => {
 });
 
 server.listen(port, "127.0.0.1", () => {
-  console.log(`Movie is running at http://localhost:${port}`);
+  console.log(`Movi is running at http://localhost:${port}`);
   console.log("Press Ctrl+C to stop.");
 });

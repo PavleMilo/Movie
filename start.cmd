@@ -29,7 +29,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -Command ^
   "$deadline = (Get-Date).AddSeconds(10); while ((Get-Date) -lt $deadline) { try { $client = New-Object Net.Sockets.TcpClient; $client.Connect('127.0.0.1', 8000); $client.Close(); exit 0 } catch { Start-Sleep -Milliseconds 200 } }; exit 1"
 
 if errorlevel 1 (
-  echo Could not start the Movie server on http://localhost:8000.
+  echo Could not start the Movi server on http://localhost:8000.
   pause
   exit /b 1
 )

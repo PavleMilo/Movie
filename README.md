@@ -17,21 +17,31 @@ it from your library.
 
 ## Features
 
-- Search movies **and** TV series through the TMDB API.
+- Search movies **and** TV series through the TMDB API, then narrow results by
+  genre, release year and minimum rating.
+- **Browse all of TMDB**: tap **Browse all of TMDB** on the Add page to page
+  through popular movies and series beyond the trending row, then **Load more**
+  for the next page. The same genre, year and rating filters apply there too.
+- A quiet **Back to top** button appears on any long page (Add, Movies,
+  Favorites, Watchlist) once you scroll far enough down.
 - **Add a title manually** — type in a film or series directly on the Add page,
   with an optional poster URL, year, rating, genres and overview. Nothing needs
   to be looked up on the TMDB website first.
 - Add from anywhere: Search TMDB, add your own entry, or browse **My library** on
   the Add page.
-- Like / Watch / Fav toggles on every card and in the detail view.
+- Like / Watch / Fav toggles on every card and in the detail view. The icons fill
+  in with a short spring when a title is marked and return to an outline when it
+  is unmarked.
 - Filter each collection by type, genre and minimum rating.
 - Sort by recently added, title, rating or release year.
-- **Content language picker** with 12 languages. Switching language re-fetches
-  every saved TMDB title, overview, poster and genre label in the chosen language.
-  Manually added titles keep the text you typed.
+- **Language picker** with 12 languages. The whole interface — navigation,
+  headings, buttons, filters, forms, modal, toasts and accessibility labels —
+  switches immediately, not just the TMDB content. Switching language also
+  re-fetches every saved TMDB title, overview, poster and genre label in the
+  chosen language. Manually added titles keep the text you typed.
 - Dark and light themes, saved between visits.
-- Glass surfaces, poster tilt, cursor spotlight, light sweeps, staggered
-  entrances and reduced-motion support.
+- Monochrome dark and light themes with a single restrained accent, crisp 1px
+  borders, a subtle poster zoom on hover and reduced-motion support.
 - Your TMDB credential is stored only in your browser and is **never committed**.
 
 ## Add a title yourself
@@ -59,8 +69,10 @@ once per browser. You can replace it later with **Change API key** in the footer
 
 ## Run it on your computer
 
-**Recommended:** double-click `start.cmd`. It starts a small local server and
-opens <http://localhost:8000>.
+**Recommended:** double-click `start.cmd`. It starts a small local server in the
+background (reusing one that is already running) and opens
+<http://localhost:8000>. The launcher window closes by itself, so no server
+terminal is left open.
 
 You can also run it manually:
 
@@ -91,6 +103,8 @@ No key or secret is stored in the repository.
   toggle, footer.
 - `styles.css` — the glass design system, dark/light themes, spotlight and motion
   layer.
+- `i18n.js` — the interface dictionary for all 12 languages. Keys fall back to
+  English when a translation is missing.
 - `app.js` — routing, TMDB calls, manual entries, language translation, library
   model, filters, modal and toasts.
 - `serve.js` / `start.cmd` — a local web server for testing only. GitHub Pages

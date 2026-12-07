@@ -1,0 +1,19 @@
+{
+  "skills": {
+    "agent-browser": {
+      "commit": "0d418bb0eb2a9b581670bd6ac69f1d0d5e237554",
+      "computedHash": "a0dfac7503f69bcf529b2660fc79964064c4f179eb65695904ddc45fc0d99d20",
+      "skillPath": "skills/agent-browser/SKILL.md",
+      "source": "vercel-labs/agent-browser",
+      "sourceType": "github"
+    },
+    "avoid-ai-design": {
+      "commit": "60f5853a706873da3a30b3ddf3cc29f9683c885c",
+      "computedHash": "34164e9499ee178a070f5a52b087b89789962f6878dccf1ccd58e40faa19e4ec",
+      "skillPath": "SKILL.md",
+      "source": "funboy322/avoid-ai-design",
+      "sourceType": "github"
+    }
+  },
+  "version": 2
+}

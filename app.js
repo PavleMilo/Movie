@@ -22,6 +22,9 @@
   const API_BASE = "https://api.themoviedb.org/3";
   const IMAGE_BASE = "https://image.tmdb.org/t/p";
 
+  // TMDB caps discover pagination at 500 pages, so "browse all" stops there.
+  const TMDB_PAGE_LIMIT = 500;
+
   const TOKEN_KEY = "movie.tmdbToken";
   const LIBRARY_KEY = "movie.library.v3";
   const THEME_KEY = "movie.theme";
@@ -45,50 +48,93 @@
 
   const LIST_KEYS = ["liked", "watchlist", "favorite"];
 
+  const UI = window.MOVIE_I18N || { en: {} };
+
+  function uiLang() {
+    const base = String((state && state.language) || "en").split("-")[0];
+    return UI[base] ? base : "en";
+  }
+
+  function t(key, vars) {
+    const dict = UI[uiLang()] || {};
+    const english = UI.en || {};
+    let value = dict[key] ?? english[key] ?? key;
+
+    if (vars) {
+      value = String(value).replace(/\{(\w+)\}/g, (match, name) =>
+        Object.prototype.hasOwnProperty.call(vars, name) ? vars[name] : match
+      );
+    }
+
+    return value;
+  }
+
+  // Counted copy needs a singular form in languages that inflect it. Keys opt in
+  // with a `<key>One` entry; languages without a plural distinction simply
+  // reuse the base string.
+  function tCount(key, n, vars) {
+    const dict = UI[uiLang()] || {};
+    const oneKey = key + "One";
+    return t(Number(n) === 1 && dict[oneKey] ? oneKey : key, {
+      ...(vars || {}),
+      n,
+    });
+  }
+
   const LISTS = {
-    liked: { label: "Like", icon: "heart", name: "your likes" },
-    watchlist: { label: "Watch", icon: "bookmark", name: "your watchlist" },
-    favorite: { label: "Fav", icon: "star", name: "your favorites" },
+    liked: { icon: "heart" },
+    watchlist: { icon: "bookmark" },
+    favorite: { icon: "star" },
   };
+
+  function listLabel(list) {
+    return t({ liked: "like", watchlist: "watch", favorite: "fav" }[list]);
+  }
+
+  function listAction(list, on) {
+    const base = { liked: "like", watchlist: "watch", favorite: "fav" }[list];
+    return t(base + (on ? "Remove" : "Add"));
+  }
+
+  function listToast(list, on) {
+    return (
+      (on ? "added" : "removed") +
+      { liked: "Liked", watchlist: "Watchlist", favorite: "Favorite" }[list]
+    );
+  }
 
   const PAGES = {
     liked: {
-      title: "Movies",
-      index: "01",
-      eyebrow: "Your library",
-      subtitle: "Films and series you like, all in one place.",
+      title: "movies",
+      eyebrow: "libraryEyebrow",
+      subtitle: "librarySubtitle",
       icon: "heart",
-      emptyTitle: "Nothing here yet",
-      emptyText:
-        "Search TMDB and tap Like on anything that catches your eye. You can also like something that is already in your watchlist or favorites.",
+      emptyTitle: "libraryEmptyTitle",
+      emptyText: "libraryEmptyText",
     },
     watchlist: {
-      title: "Watchlist",
-      index: "02",
-      eyebrow: "Up next",
-      subtitle: "Titles you want to watch, kept for later.",
+      title: "watchlist",
+      eyebrow: "watchlistEyebrow",
+      subtitle: "watchlistSubtitle",
       icon: "bookmark",
-      emptyTitle: "Your watchlist is empty",
-      emptyText:
-        "Save something for later: tap Watch on any search result, or promote a title you already have.",
+      emptyTitle: "watchlistEmptyTitle",
+      emptyText: "watchlistEmptyText",
     },
     favorites: {
-      title: "Favorites",
-      index: "03",
-      eyebrow: "Top shelf",
-      subtitle: "The ones you love most — above your likes.",
+      title: "favorites",
+      eyebrow: "favoritesEyebrow",
+      subtitle: "favoritesSubtitle",
       icon: "star",
-      emptyTitle: "No favorites yet",
-      emptyText:
-        "Favorites are the best of the best. Tap Fav on a card, or open Add → My library and promote a title.",
+      emptyTitle: "favoritesEmptyTitle",
+      emptyText: "favoritesEmptyText",
     },
   };
 
   const SORTS = {
-    added: "Recently added",
-    title: "Title A–Z",
-    rating: "Rating",
-    year: "Release year",
+    added: "sortAdded",
+    title: "sortTitle",
+    rating: "sortRating",
+    year: "sortYear",
   };
 
   // Page names are plural ("favorites"), while the stored flags are singular
@@ -110,6 +156,7 @@
     star: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="m12 3 2.9 5.9 6.5.9-4.7 4.6 1.1 6.5L12 17.8 6.2 20.9l1.1-6.5L2.6 9.8l6.5-.9L12 3Z"/></svg>`,
     plus: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>`,
     search: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.2-3.2"/></svg>`,
+    compass: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="m15.5 8.5-2.1 4.9-4.9 2.1 2.1-4.9 4.9-2.1Z"/></svg>`,
     x: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg>`,
     sun: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>`,
     moon: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5Z"/></svg>`,
@@ -118,6 +165,7 @@
     list: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M8 6h13M8 12h13M8 18h13"/><path d="M3 6h.01M3 12h.01M3 18h.01"/></svg>`,
     check: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>`,
     arrowUpRight: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17 17 7M8 7h9v9"/></svg>`,
+    arrowUp: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M5 12l7-7 7 7"/></svg>`,
     play: `<svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5.2c0-.9 1-1.4 1.7-.9l10.1 6.8c.7.5.7 1.5 0 2L9.7 19.7c-.7.5-1.7 0-1.7-.9V5.2Z"/></svg>`,
   };
 
@@ -148,9 +196,13 @@
       query: "",
       type: "all",
       mode: "trending",
+      filters: { genre: "all", year: "all", rating: "all" },
       results: [],
       loading: false,
       error: "",
+      page: 0,
+      totalPages: 0,
+      loadingMore: false,
     },
     trending: { results: [], loading: false },
     filters: {
@@ -216,7 +268,7 @@
     return {
       id,
       mediaType,
-      title: String(raw.title || raw.name || "Untitled"),
+      title: String(raw.title || raw.name || t("untitled")),
       overview: String(raw.overview || ""),
       posterPath: raw.posterPath || raw.poster_path || null,
       backdropPath: raw.backdropPath || raw.backdrop_path || null,
@@ -367,7 +419,7 @@
     return {
       id: item.id,
       mediaType,
-      title: (isMovie ? item.title : item.name) || "Untitled",
+      title: (isMovie ? item.title : item.name) || t("untitled"),
       overview: item.overview || "",
       posterPath: item.poster_path || null,
       backdropPath: item.backdrop_path || null,
@@ -409,13 +461,130 @@
     );
   }
 
-  function typeLabel(type) {
-    return type === "movie" ? "movies" : "series";
-  }
-
   function filterByType(items, type) {
     if (type === "all") return items;
     return items.filter((item) => item.mediaType === type);
+  }
+
+  function searchGenreOptions() {
+    const byId = new Map();
+    ["movie", "tv"].forEach((type) => {
+      Object.entries(state.genres[type] || {}).forEach(([id, label]) => {
+        if (!byId.has(id)) byId.set(id, label);
+      });
+    });
+
+    const genres = [...byId.entries()].sort((a, b) =>
+      a[1].localeCompare(b[1], state.language)
+    );
+
+    return [
+      { value: "all", label: t("allGenres") },
+      ...genres.map(([id, label]) => ({ value: id, label })),
+    ];
+  }
+
+  function searchYearOptions() {
+    const newest = new Date().getFullYear() + 1;
+    const options = [{ value: "all", label: t("anyYear") }];
+
+    for (let year = newest; year >= 1888; year -= 1) {
+      options.push({ value: String(year), label: String(year) });
+    }
+
+    return options;
+  }
+
+  function searchRatingOptions() {
+    return [
+      { value: "all", label: t("anyRating") },
+      { value: "9", label: "9+" },
+      { value: "8", label: "8+" },
+      { value: "7", label: "7+" },
+      { value: "6", label: "6+" },
+      { value: "5", label: "5+" },
+    ];
+  }
+
+  function searchFilterActive() {
+    const filters = state.search.filters;
+    return (
+      filters.genre !== "all" ||
+      filters.year !== "all" ||
+      filters.rating !== "all"
+    );
+  }
+
+  function applySearchFilters(items) {
+    const filters = state.search.filters;
+    if (!searchFilterActive()) return items;
+
+    const genreId = filters.genre;
+    const genreLabel =
+      state.genres.movie[genreId] || state.genres.tv[genreId] || "";
+
+    return items.filter((item) => {
+      if (filters.genre !== "all") {
+        const map =
+          item.mediaType === "movie" ? state.genres.movie : state.genres.tv;
+        const names = (item.genreIds || [])
+          .map((id) => map[id])
+          .filter(Boolean);
+
+        if (!genreLabel || !names.includes(genreLabel)) return false;
+      }
+
+      if (
+        filters.year !== "all" &&
+        !String(item.releaseDate || "").startsWith(String(filters.year))
+      ) {
+        return false;
+      }
+
+      if (
+        filters.rating !== "all" &&
+        !(Number(item.voteAverage) >= Number(filters.rating))
+      ) {
+        return false;
+      }
+
+      return true;
+    });
+  }
+
+  function discoverFilterParams(mediaType) {
+    const filters = state.search.filters;
+    const params = {};
+
+    if (filters.genre !== "all") params.with_genres = filters.genre;
+
+    if (filters.year !== "all") {
+      params[
+        mediaType === "movie" ? "primary_release_year" : "first_air_date_year"
+      ] = filters.year;
+    }
+
+    if (filters.rating !== "all") {
+      params["vote_average.gte"] = filters.rating;
+      params["vote_count.gte"] = "20";
+    }
+
+    return params;
+  }
+
+  // Merge per-type result lists round-robin so each type keeps TMDB's relevance
+  // order when the type filter is "All".
+  function interleaveResults(groups) {
+    const merged = [];
+    const longest = Math.max(0, ...groups.map((group) => group.length));
+
+    for (let index = 0; index < longest; index += 1) {
+      groups.forEach((group) => {
+        if (group[index]) merged.push(group[index]);
+      });
+    }
+
+    return merged;
   }
 
   /* ------------------------------------------------------------
@@ -428,7 +597,7 @@
 
   async function api(path, params) {
     if (!state.token) {
-      throw new ApiError(401, "Add your TMDB API key first.");
+      throw new ApiError(401, t("tmdbKeyFirst"));
     }
 
     const url = new URL(API_BASE + path);
@@ -455,17 +624,16 @@
     try {
       response = await fetch(url, { headers });
     } catch {
-      throw new ApiError(0, "Network error. Check your connection and try again.");
+      throw new ApiError(0, t("networkError"));
     }
 
     if (!response.ok) {
-      let message = `TMDB request failed (${response.status}).`;
+      let message = t("tmdbFailed", { status: response.status });
 
       if (response.status === 401) {
-        message =
-          "TMDB rejected this API key. Copy it again from Settings → API, or request a new one.";
+        message = t("tmdbRejected");
       } else if (response.status === 429) {
-        message = "Too many requests. Wait a moment and try again.";
+        message = t("tooMany");
       }
 
       throw new ApiError(response.status, message);
@@ -524,7 +692,7 @@
 
     const meta = document.getElementById("theme-color");
     if (meta) {
-      meta.setAttribute("content", theme === "dark" ? "#060608" : "#f3f0ea");
+      meta.setAttribute("content", theme === "dark" ? "#0E0E10" : "#FAFAFA");
     }
 
     const button = document.getElementById("theme-toggle");
@@ -532,9 +700,9 @@
       button.innerHTML = theme === "dark" ? icons.sun : icons.moon;
       button.setAttribute(
         "aria-label",
-        theme === "dark" ? "Switch to light theme" : "Switch to dark theme"
+        theme === "dark" ? t("switchToLight") : t("switchToDark")
       );
-      button.title = theme === "dark" ? "Light mode" : "Dark mode";
+      button.title = theme === "dark" ? t("lightMode") : t("darkMode");
     }
 
     if (persist) {
@@ -571,6 +739,10 @@
       ).join("");
     }
 
+    const title = t("contentLanguage");
+    dropdown.setAttribute("data-dropdown-title", title);
+    if (menu) menu.setAttribute("aria-label", title);
+
     dropdown.dataset.value = state.language;
     dropdown.classList.toggle("is-loading", state.translating);
     dropdown.classList.toggle("is-disabled", state.translating);
@@ -578,7 +750,7 @@
     const trigger = dropdown.querySelector(".dropdown-trigger");
     if (trigger) {
       trigger.setAttribute("aria-busy", state.translating ? "true" : "false");
-      trigger.title = `Content language: ${languageLabel(state.language)}`;
+      trigger.title = `${title}: ${languageLabel(state.language)}`;
     }
 
     const current = dropdown.querySelector("[data-dropdown-label]");
@@ -679,7 +851,7 @@
     syncLanguageSelect();
 
     if (state.translating) {
-      toast(`Translating titles to ${languageLabel(code)}…`);
+      toast(t("translatingTo", { language: languageLabel(code) }));
     }
 
     if (!state.token || state.showSetup) {
@@ -725,17 +897,44 @@
     if (!state.showSetup) {
       toast(
         translated
-          ? `Translated ${translated} title${translated === 1 ? "" : "s"} to ${languageLabel(
-              code
-            )}`
-          : `Content language: ${languageLabel(code)}`
+          ? t("translatedCount", {
+              n: translated,
+              language: languageLabel(code),
+            })
+          : `${t("contentLanguage")}: ${languageLabel(code)}`
       );
+    }
+  }
+
+  function applyChromeTranslations() {
+    document.querySelectorAll("[data-i18n]").forEach((element) => {
+      element.textContent = t(element.getAttribute("data-i18n"));
+    });
+
+    document.querySelectorAll("[data-i18n-aria]").forEach((element) => {
+      element.setAttribute(
+        "aria-label",
+        t(element.getAttribute("data-i18n-aria"))
+      );
+    });
+
+    document.title = t("appTitle");
+
+    const dropdown = document.querySelector('[data-dropdown="language"]');
+    if (dropdown) {
+      const title = t("contentLanguage");
+      dropdown.setAttribute("data-dropdown-title", title);
+      const menu = dropdown.querySelector(".dropdown-menu");
+      if (menu) menu.setAttribute("aria-label", title);
     }
   }
 
   function renderChrome() {
     const setup = !state.token || state.showSetup;
     document.body.classList.toggle("is-setup", setup);
+    document.documentElement.lang = state.language;
+    applyChromeTranslations();
+    applyTheme(state.theme, false);
     syncLanguageSelect();
 
     document.querySelectorAll("[data-nav]").forEach((element) => {
@@ -777,6 +976,7 @@
     if (!state.token || state.showSetup) {
       app.innerHTML = setupHtml();
       playEntrance(app);
+      updateBackToTop();
       return;
     }
 
@@ -784,11 +984,13 @@
       app.innerHTML = addPageHtml();
       renderAddResults();
       playEntrance(app);
+      updateBackToTop();
       return;
     }
 
     app.innerHTML = collectionHtml(state.route.name);
     playEntrance(app);
+    updateBackToTop();
   }
 
   // Staggered entrance is for route changes only. Re-renders (like toggling
@@ -808,23 +1010,24 @@
       <section class="page setup-page">
         <div class="setup-card glass">
           <div class="setup-mark">${icons.film}</div>
-          <p class="eyebrow">${changing ? "Settings" : "One-time setup"}</p>
-          <h1>${changing ? "Replace your API key" : "Welcome to Movie"}</h1>
+          <p class="eyebrow">${changing ? t("settings") : t("oneTimeSetup")}</p>
+          <h1>${changing ? t("replaceKey") : t("welcome")}</h1>
           <p class="subtitle">
-            Paste a TMDB API key or read access token. It is stored only in this
-            browser and is never committed to GitHub.
+            ${t("setupIntro")}
           </p>
 
           <form id="token-form" class="token-form" novalidate>
             <input
               id="token-input"
               type="password"
-              placeholder="API key (v3) or read token (v4)"
+              placeholder="${t("tokenPlaceholder")}"
               autocomplete="off"
               spellcheck="false"
-              aria-label="TMDB API key"
+              aria-label="${t("tmdbApiKey")}"
             />
-            <button class="btn btn-primary" type="submit">Save &amp; continue</button>
+            <button class="btn btn-primary" type="submit">${t(
+              "saveContinue"
+            )}</button>
           </form>
 
           <p id="token-error" class="form-error" role="alert">${escapeHtml(
@@ -832,17 +1035,18 @@
           )}</p>
 
           <p class="hint">
-            Create a free key at
+            ${t("setupHintCreate")}
             <a href="https://www.themoviedb.org/settings/api" target="_blank" rel="noreferrer">
               themoviedb.org/settings/api
             </a>.
-            Both the <strong>API Key (v3)</strong> and the
-            <strong>API Read Access Token (v4)</strong> work.
+            ${t("setupHintBoth")}
           </p>
 
           ${
             changing
-              ? `<button class="link-btn setup-cancel" id="setup-cancel" type="button">Cancel</button>`
+              ? `<button class="link-btn setup-cancel" id="setup-cancel" type="button">${t(
+                  "cancel"
+                )}</button>`
               : ""
           }
         </div>
@@ -913,12 +1117,12 @@
       <section class="page">
         <header class="page-head">
           <div>
-            <p class="eyebrow"><span>${page.index}</span>${page.eyebrow}</p>
-            <h1>${page.title}</h1>
-            <p class="subtitle">${page.subtitle}</p>
+            <p class="eyebrow">${t(page.eyebrow)}</p>
+            <h1>${t(page.title)}</h1>
+            <p class="subtitle">${t(page.subtitle)}</p>
           </div>
           <a class="btn btn-primary" href="#/add">
-            ${icons.plus}<span>Add titles</span>
+            ${icons.plus}<span>${t("addTitles")}</span>
           </a>
         </header>
 
@@ -934,6 +1138,8 @@
             ? filteredEmptyHtml(name, total)
             : emptyHtml(name)
         }
+
+        ${backToTopHtml()}
       </section>`;
   }
 
@@ -943,13 +1149,13 @@
       backdropSrc(item, "w1280") || posterSrc(item, "w780");
     const genres = genreNames(item).slice(0, 3);
     const meta = [
-      item.mediaType === "movie" ? "Film" : "Series",
+      item.mediaType === "movie" ? t("movie") : t("seriesOne"),
       yearOf(item),
-      genres.join(" · "),
+      genres.join(", "),
       `★ ${ratingLabel(item)}`,
     ]
       .filter(Boolean)
-      .join(" · ");
+      .join(", ");
 
     return `
       <section class="spotlight${
@@ -965,7 +1171,7 @@
         <div class="spotlight-content">
           <p class="spotlight-kicker">
             <span class="spotlight-dot" aria-hidden="true"></span>
-            Featured in your library
+            ${t("featured")}
           </p>
           <h2 id="spotlight-title">${escapeHtml(item.title)}</h2>
           <p class="spotlight-meta">${escapeHtml(meta)}</p>
@@ -978,7 +1184,7 @@
             <button class="btn btn-primary" type="button" data-open="${escapeHtml(
               key
             )}">
-              ${icons.play}<span>View details</span>
+              ${icons.play}<span>${t("viewDetails")}</span>
             </button>
             <div class="spotlight-pills">
               ${LIST_KEYS.map((list) => pillHtml(item, list)).join("")}
@@ -992,13 +1198,12 @@
     return `
       <div class="empty">
         <div class="empty-icon">${icons.search}</div>
-        <h2>No matches</h2>
+        <h2>${t("noMatches")}</h2>
         <p>
-          This collection has ${total} title${total === 1 ? "" : "s"}, but none
-          match the current filters.
+          ${t("collectionFiltered", { total })}
         </p>
         <button class="btn btn-ghost" type="button" data-clear-filters="${name}">
-          ${icons.x}<span>Clear filters</span>
+          ${icons.x}<span>${t("clearFilters")}</span>
         </button>
       </div>`;
   }
@@ -1130,7 +1335,7 @@
     );
 
     return [
-      { value: "", label: "Choose a genre" },
+      { value: "", label: t("chooseGenre") },
       ...labels.map((label) => ({ value: label, label })),
     ];
   }
@@ -1138,6 +1343,19 @@
   function refreshManualGenres() {
     const dropdown = document.querySelector('[data-dropdown="genre-pick"]');
     if (dropdown) setDropdownOptions(dropdown, manualGenreOptions(), "");
+  }
+
+  function refreshSearchGenreOptions() {
+    const dropdown = document.querySelector(
+      '[data-dropdown="search-filter"][data-dropdown-field="genre"]'
+    );
+    if (dropdown) {
+      setDropdownOptions(
+        dropdown,
+        searchGenreOptions(),
+        state.search.filters.genre
+      );
+    }
   }
 
   function closeDropdowns(except) {
@@ -1199,6 +1417,15 @@
         state.filters[name][field] = value;
         renderRoute();
       }
+      return;
+    }
+
+    if (kind === "search-filter") {
+      const field = dropdown.dataset.dropdownField;
+      if (field && state.search.filters) {
+        state.search.filters[field] = value;
+        onSearchFiltersChange();
+      }
     }
   }
 
@@ -1206,9 +1433,9 @@
     const filter = state.filters[name];
 
     const typeButtons = [
-      ["all", "All"],
-      ["movie", "Movies"],
-      ["tv", "Series"],
+      ["all", t("all")],
+      ["movie", t("movies")],
+      ["tv", t("series")],
     ]
       .map(
         ([value, label]) => `
@@ -1221,28 +1448,28 @@
       )
       .join("");
 
-    const sortOptions = Object.entries(SORTS).map(([value, label]) => ({
+    const sortOptions = Object.entries(SORTS).map(([value, key]) => ({
       value,
-      label,
+      label: t(key),
     }));
 
     const genres = collectionGenres(name);
 
     const genreOptions = [
-      { value: "all", label: "All genres" },
+      { value: "all", label: t("allGenres") },
       ...genres.map((label) => ({ value: label, label })),
     ];
 
     const ratingOptions = [
-      { value: "all", label: "Any rating" },
-      { value: "7", label: "7+ rating" },
-      { value: "8", label: "8+ rating" },
-      { value: "9", label: "9+ rating" },
+      { value: "all", label: t("anyRating") },
+      { value: "7", label: "7+" },
+      { value: "8", label: "8+" },
+      { value: "9", label: "9+" },
     ];
 
     return `
       <div class="toolbar glass">
-        <div class="segmented" role="group" aria-label="Filter by type">
+        <div class="segmented" role="group" aria-label="${t("filterType")}">
           ${typeButtons}
         </div>
 
@@ -1252,7 +1479,7 @@
           field: "genre",
           value: filter.genre,
           options: genreOptions,
-          label: "Filter by genre",
+          label: t("filterGenre"),
           className: "toolbar-select",
         })}
 
@@ -1262,7 +1489,7 @@
           field: "rating",
           value: filter.rating,
           options: ratingOptions,
-          label: "Filter by rating",
+          label: t("filterRating"),
           className: "toolbar-select",
         })}
 
@@ -1272,12 +1499,12 @@
           field: "sort",
           value: filter.sort,
           options: sortOptions,
-          label: "Sort titles",
+          label: t("sortTitles"),
           className: "toolbar-select",
         })}
 
         <span class="toolbar-count">
-          ${shown} of ${total} title${total === 1 ? "" : "s"}
+          ${t("shownOf", { shown, total })}
         </span>
       </div>`;
   }
@@ -1288,10 +1515,10 @@
     return `
       <div class="empty">
         <div class="empty-icon">${icons[page.icon]}</div>
-        <h2>${page.emptyTitle}</h2>
-        <p>${page.emptyText}</p>
+        <h2>${t(page.emptyTitle)}</h2>
+        <p>${t(page.emptyText)}</p>
         <a class="btn btn-primary" href="#/add">
-          ${icons.plus}<span>Find titles</span>
+          ${icons.plus}<span>${t("findTitles")}</span>
         </a>
       </div>`;
   }
@@ -1305,13 +1532,18 @@
     const key = keyOf(item);
     const poster = posterSrc(item, "w342");
     const genres = genreNames(item).slice(0, 2);
-    const meta = [yearOf(item), genres.join(" · ")]
+    const meta = [yearOf(item), genres.join(", ")]
       .filter(Boolean)
-      .join(" · ");
+      .join(", ");
 
     const posterMarkup = poster
       ? `<img src="${escapeHtml(poster)}" alt="" loading="lazy" decoding="async" />`
-      : `<div class="poster-fallback">${icons.film}<span>No poster</span></div>`;
+      : `<div class="poster-fallback">${icons.film}<span>${t(
+          "noPoster"
+        )}</span></div>`;
+
+    const typeName =
+      item.mediaType === "movie" ? t("movie") : t("seriesOne");
 
     return `
       <article class="card" style="--i:${Math.min(index || 0, 16)}">
@@ -1319,9 +1551,13 @@
           class="poster-btn"
           type="button"
           data-open="${escapeHtml(key)}"
-          aria-label="Open ${escapeHtml(item.title)} — ${ratingLabel(item)} ${
-            item.mediaType === "movie" ? "Movie" : "Series"
-          }"
+          aria-label="${escapeHtml(
+            t("openTitle", {
+              title: item.title,
+              rating: ratingLabel(item),
+              type: typeName,
+            })
+          )}"
         >
           <div class="poster">
             ${posterMarkup}
@@ -1329,14 +1565,16 @@
               ${icons.star}<span>${ratingLabel(item)}</span>
             </span>
             <span class="badge badge-kind">
-              ${item.mediaType === "movie" ? "Movie" : "Series"}
+              ${typeName}
             </span>
           </div>
         </button>
 
         <div class="card-body">
           <h2 class="card-title">
-            <button type="button" data-open="${escapeHtml(key)}">
+            <button type="button" data-open="${escapeHtml(key)}" title="${escapeHtml(
+              item.title
+            )}">
               ${escapeHtml(item.title)}
             </button>
           </h2>
@@ -1351,7 +1589,7 @@
   function pillHtml(item, list) {
     const on = Boolean(item[list]);
     const meta = LISTS[list];
-    const action = on ? "Remove from" : "Add to";
+    const action = listAction(list, on);
 
     return `
       <button
@@ -1360,10 +1598,10 @@
         data-toggle="${list}"
         data-key="${escapeHtml(keyOf(item))}"
         aria-pressed="${on}"
-        aria-label="${action} ${meta.name}: ${escapeHtml(item.title)}"
-        title="${action} ${meta.name}"
+        aria-label="${escapeHtml(`${action}: ${item.title}`)}"
+        title="${escapeHtml(action)}"
       >
-        ${icons[meta.icon]}<span>${meta.label}</span>
+        ${icons[meta.icon]}<span>${listLabel(list)}</span>
       </button>`;
   }
 
@@ -1382,16 +1620,15 @@
       if (!LISTS[list]) return;
 
       const on = Boolean(saved && saved[list]);
-      const meta = LISTS[list];
-      const action = on ? "Remove from" : "Add to";
+      const action = listAction(list, on);
 
       button.classList.toggle("is-on", on);
       button.setAttribute("aria-pressed", String(on));
       button.setAttribute(
         "aria-label",
-        `${action} ${meta.name}: ${item.title}`
+        `${action}: ${item.title}`
       );
-      button.title = `${action} ${meta.name}`;
+      button.title = action;
     });
   }
 
@@ -1419,10 +1656,10 @@
   function noticeHtml(message) {
     return `
       <div class="notice glass grid-empty">
-        <strong>Something went wrong</strong>
+        <strong>${t("somethingWrong")}</strong>
         <p>${escapeHtml(message)}</p>
         <button class="btn btn-ghost" type="button" data-retry>
-          ${icons.search}<span>Try again</span>
+          ${icons.search}<span>${t("tryAgain")}</span>
         </button>
       </div>`;
   }
@@ -1436,9 +1673,9 @@
     const manual = search.source === "manual";
 
     const sourceTabs = [
-      ["search", "Search TMDB", icons.search],
-      ["library", "My library", icons.film],
-      ["manual", "Add manually", icons.plus],
+      ["search", t("searchTmdb"), icons.search],
+      ["library", t("myLibrary"), icons.film],
+      ["manual", t("addManually"), icons.plus],
     ]
       .map(
         ([value, label, icon]) => `
@@ -1453,9 +1690,9 @@
       .join("");
 
     const typeButtons = [
-      ["all", "All"],
-      ["movie", "Movies"],
-      ["tv", "Series"],
+      ["all", t("all")],
+      ["movie", t("movies")],
+      ["tv", t("series")],
     ]
       .map(
         ([value, label]) => `
@@ -1468,8 +1705,8 @@
       .join("");
 
     const manualTypeButtons = [
-      ["movie", "Movie"],
-      ["tv", "Series"],
+      ["movie", t("movie")],
+      ["tv", t("seriesOne")],
     ]
       .map(
         ([value, label]) => `
@@ -1482,26 +1719,25 @@
       .join("");
 
     const listOptions = [
-      { value: "watchlist", label: "Watchlist" },
-      { value: "liked", label: "Movies I like" },
-      { value: "favorite", label: "Favorites" },
+      { value: "watchlist", label: t("watchlist") },
+      { value: "liked", label: t("moviesILike") },
+      { value: "favorite", label: t("favorites") },
     ];
 
     return `
       <section class="page">
         <header class="page-head">
           <div>
-            <p class="eyebrow">Discover</p>
-            <h1>Add titles</h1>
+            <p class="eyebrow">${t("discover")}</p>
+            <h1>${t("addTitles")}</h1>
             <p class="subtitle">
-              Search TMDB, or type in a title yourself. Everything is added from
-              right here — no need to visit TMDB.
+              ${t("addPageSubtitle")}
             </p>
           </div>
         </header>
 
         <div class="add-panel glass">
-          <div class="segmented" role="tablist" aria-label="Source">
+          <div class="segmented" role="tablist" aria-label="${t("source")}">
             ${sourceTabs}
           </div>
 
@@ -1511,59 +1747,111 @@
               <input
                 id="search-input"
                 type="search"
-                placeholder="Search movies and series…"
+                placeholder="${t("searchPlaceholder")}"
                 value="${escapeHtml(search.query)}"
                 autocomplete="off"
                 spellcheck="false"
-                aria-label="Search TMDB"
+                aria-label="${t("searchTmdb")}"
               />
               <button
                 id="search-clear"
                 class="search-clear"
                 type="button"
-                aria-label="Clear search"
+                aria-label="${t("clearSearch")}"
                 ${search.query ? "" : "hidden"}
               >${icons.x}</button>
             </div>
           </div>
 
-          <div class="segmented" id="search-type" role="group" aria-label="Filter by type" ${
-            manual ? "hidden" : ""
-          }>
-            ${typeButtons}
+          <div class="search-tools" ${manual ? "hidden" : ""}>
+            <div class="segmented" id="search-type" role="group" aria-label="${t(
+              "filterType"
+            )}">
+              ${typeButtons}
+            </div>
+            <button
+              id="browse-all"
+              class="btn btn-ghost browse-btn"
+              type="button"
+              data-browse
+              aria-pressed="${search.mode === "browse"}"
+              title="${
+                search.mode === "browse"
+                  ? t("backToTrendingTitle")
+                  : t("browseFullTitle")
+              }"
+              ${search.source === "search" ? "" : "hidden"}
+            >
+              ${icons.compass}<span>${
+                search.mode === "browse"
+                  ? t("trendingInstead")
+                  : t("browseAll")
+              }</span>
+            </button>
+          </div>
+
+          <div
+            class="search-filters"
+            role="group"
+            aria-label="${t("searchFilters")}"
+            ${search.source === "search" ? "" : "hidden"}
+          >
+            ${dropdownHtml({
+              kind: "search-filter",
+              field: "genre",
+              value: search.filters.genre,
+              options: searchGenreOptions(),
+              label: t("filterGenre"),
+              className: "toolbar-select",
+            })}
+            ${dropdownHtml({
+              kind: "search-filter",
+              field: "year",
+              value: search.filters.year,
+              options: searchYearOptions(),
+              label: t("filterYear"),
+              className: "toolbar-select",
+            })}
+            ${dropdownHtml({
+              kind: "search-filter",
+              field: "rating",
+              value: search.filters.rating,
+              options: searchRatingOptions(),
+              label: t("filterRating"),
+              className: "toolbar-select",
+            })}
           </div>
         </div>
 
         <form id="manual-form" class="manual-form glass" ${manual ? "" : "hidden"} novalidate>
           <div class="manual-head">
             <div>
-              <p class="eyebrow">Custom entry</p>
-              <h2>Add a title yourself</h2>
+              <p class="eyebrow">${t("customEntry")}</p>
+              <h2>${t("addTitleYourself")}</h2>
               <p class="manual-intro">
-                Perfect for unreleased films, screenings, or anything TMDB does
-                not list yet.
+                ${t("manualIntro")}
               </p>
             </div>
-            <div class="segmented" role="group" aria-label="Type">
+            <div class="segmented" role="group" aria-label="${t("type")}">
               ${manualTypeButtons}
             </div>
           </div>
 
           <div class="manual-grid">
             <label class="field field-wide">
-              <span>Title <em>required</em></span>
+              <span>${t("fieldTitle")} <em>${t("required")}</em></span>
               <input
                 id="manual-title"
                 name="title"
                 type="text"
                 maxlength="160"
-                placeholder="e.g. The Odyssey"
+                placeholder="${t("fieldTitle")}…"
                 autocomplete="off"
               />
             </label>
 
             <label class="field">
-              <span>Year</span>
+              <span>${t("year")}</span>
               <input
                 id="manual-year"
                 name="year"
@@ -1577,7 +1865,7 @@
             </label>
 
             <label class="field">
-              <span>Rating</span>
+              <span>${t("rating")}</span>
               <input
                 id="manual-rating"
                 name="rating"
@@ -1591,14 +1879,14 @@
             </label>
 
             <div class="field genre-field" data-genre-field>
-              <span>Genres <em>optional</em></span>
+              <span>${t("genres")} <em>${t("optional")}</em></span>
               <div class="genre-control">
                 <div class="genre-picker">
                   ${dropdownHtml({
                     kind: "genre-pick",
                     value: "",
                     options: manualGenreOptions(),
-                    label: "Genre",
+                    label: t("genreLabel"),
                     className: "genre-dropdown",
                   })}
                 </div>
@@ -1608,33 +1896,33 @@
                   class="genre-custom"
                   type="text"
                   maxlength="120"
-                  placeholder="Drama, Sci-Fi"
+                  placeholder="${t("genresPlaceholder")}"
                   autocomplete="off"
-                  aria-label="Type genres, separated by commas"
+                  aria-label="${t("genresAria")}"
                 />
                 <button
                   type="button"
                   class="genre-mode"
                   data-genre-mode
-                  aria-label="Type a custom genre"
-                  title="Type a custom genre"
+                  aria-label="${t("typeCustomGenre")}"
+                  title="${t("typeCustomGenre")}"
                 >${icons.pencil}</button>
               </div>
             </div>
 
             <div class="field">
-              <span>Add to</span>
+              <span>${t("addTo")}</span>
               ${dropdownHtml({
                 kind: "list",
                 value: "watchlist",
                 options: listOptions,
-                label: "Add to",
+                label: t("addTo"),
                 className: "manual-select",
               })}
             </div>
 
             <label class="field field-wide">
-              <span>Poster URL <em>optional</em></span>
+              <span>${t("posterUrl")} <em>${t("optional")}</em></span>
               <input
                 id="manual-poster"
                 name="poster"
@@ -1646,13 +1934,13 @@
             </label>
 
             <label class="field field-full">
-              <span>Overview <em>optional</em></span>
+              <span>${t("overview")} <em>${t("optional")}</em></span>
               <textarea
                 id="manual-overview"
                 name="overview"
                 maxlength="600"
                 rows="3"
-                placeholder="A sentence or two about it…"
+                placeholder="${t("overviewPlaceholder")}"
               ></textarea>
             </label>
           </div>
@@ -1661,21 +1949,37 @@
 
           <div class="manual-actions">
             <button class="btn btn-primary" type="submit">
-              ${icons.plus}<span>Add to library</span>
+              ${icons.plus}<span>${t("addToLibrary")}</span>
             </button>
-            <span class="muted">Stored only in this browser.</span>
+            <span class="muted">${t("storedBrowser")}</span>
           </div>
         </form>
 
         <div class="results-head" id="add-results-head" ${manual ? "hidden" : ""}>
-          <h2 id="add-heading">Trending this week</h2>
+          <h2 id="add-heading">${t("trendingThisWeek")}</h2>
           <span id="add-status" class="muted"></span>
         </div>
 
         <div id="add-results" class="grid" aria-live="polite" ${
           manual ? "hidden" : ""
         }></div>
+
+        ${backToTopHtml()}
       </section>`;
+  }
+
+  function backToTopHtml() {
+    return `
+      <button
+        id="back-to-top"
+        class="back-to-top"
+        type="button"
+        data-back-to-top
+        tabindex="-1"
+        aria-hidden="true"
+      >
+        ${icons.arrowUp}<span>${t("backToTop")}</span>
+      </button>`;
   }
 
   function renderAddResults() {
@@ -1688,16 +1992,18 @@
     const status = document.getElementById("add-status");
     const search = state.search;
 
+    syncBrowseButton();
+
     if (search.source === "library") {
       const all = state.library
         .slice()
         .sort((a, b) => mostRecent(b) - mostRecent(a));
       const items = filterByType(all, search.type);
 
-      if (heading) heading.textContent = "Your library";
+      if (heading) heading.textContent = t("yourLibrary");
       if (status) {
         status.textContent = all.length
-          ? `${items.length} of ${all.length} title${all.length === 1 ? "" : "s"}`
+          ? t("shownOf", { shown: items.length, total: all.length })
           : "";
       }
 
@@ -1705,10 +2011,10 @@
         container.innerHTML = `
           <div class="empty grid-empty">
             <div class="empty-icon">${icons.film}</div>
-            <h2>Your library is empty</h2>
-            <p>Switch to <strong>Search TMDB</strong> and tap Like, Watch or Fav on a title.</p>
+            <h2>${t("libraryEmptyHeading")}</h2>
+            <p>${t("libraryEmptyHelp")}</p>
             <button class="btn btn-primary" type="button" data-source="search">
-              ${icons.search}<span>Search TMDB</span>
+              ${icons.search}<span>${t("searchTmdb")}</span>
             </button>
           </div>`;
         return;
@@ -1717,8 +2023,8 @@
       if (!items.length) {
         container.innerHTML = `
           <div class="empty grid-empty">
-            <h2>No ${typeLabel(search.type)} in your library</h2>
-            <p>Try “All” to see everything you saved.</p>
+            <h2>${t("noTypeInLibrary")}</h2>
+            <p>${t("tryAllLibrary")}</p>
           </div>`;
         return;
       }
@@ -1732,7 +2038,11 @@
     if (search.loading) {
       if (heading) {
         heading.textContent =
-          search.mode === "search" ? "Searching…" : "Trending this week";
+          search.mode === "search"
+            ? t("searching")
+            : search.mode === "browse"
+            ? browseHeading(search.type)
+            : t("trendingThisWeek");
       }
       if (status) status.textContent = "";
       container.innerHTML = skeletonHtml(10);
@@ -1740,7 +2050,7 @@
     }
 
     if (search.error) {
-      if (heading) heading.textContent = "Something went wrong";
+      if (heading) heading.textContent = t("somethingWrong");
       if (status) status.textContent = "";
       container.innerHTML = noticeHtml(search.error);
       return;
@@ -1748,49 +2058,152 @@
 
     const base =
       search.mode === "trending" ? state.trending.results : search.results;
-    const items = filterByType(base, search.type);
+    const items = applySearchFilters(filterByType(base, search.type));
     const query = search.query.trim();
+    const browsing = search.mode === "browse";
+    const paged = search.mode === "search" || browsing;
 
     if (heading) {
-      heading.textContent =
-        search.mode === "trending"
-          ? "Trending this week"
-          : query
-          ? `Results for “${query}”`
-          : "Results";
+      heading.textContent = browsing
+        ? browseHeading(search.type)
+        : search.mode === "trending"
+        ? t("trendingThisWeek")
+        : query
+        ? t("resultsFor", { query })
+        : t("results");
     }
 
     if (status) {
-      status.textContent =
-        search.mode === "trending"
-          ? `${items.length} title${items.length === 1 ? "" : "s"}`
-          : `${items.length} result${items.length === 1 ? "" : "s"}`;
+      if (browsing) {
+        status.textContent = search.page
+          ? t("pageOf", { page: search.page, total: search.totalPages })
+          : "";
+      } else if (search.mode === "trending") {
+        status.textContent = tCount("titleCount", items.length);
+      } else {
+        status.textContent =
+          paged && search.page
+            ? tCount("resultCountPage", items.length, { page: search.page })
+            : tCount("resultCount", items.length);
+      }
     }
 
     if (!base.length) {
+      const filtered = searchFilterActive();
       container.innerHTML = `
         <div class="empty grid-empty">
           <div class="empty-icon">${icons.search}</div>
-          <h2>No results</h2>
-          <p>Nothing matched ${
-            query ? `“${escapeHtml(query)}”` : "that search"
-          }. Try another title.</p>
+          <h2>${
+            filtered
+              ? t("noFilterMatches")
+              : browsing
+              ? t("nothingToBrowse")
+              : t("noResults")
+          }</h2>
+          <p>${
+            filtered
+              ? t("clearFiltersHelp")
+              : browsing
+              ? t("browseEmptyHelp")
+              : query
+              ? t("nothingMatched", { query: escapeHtml(query) })
+              : t("noResults")
+          }</p>
+          ${
+            filtered
+              ? `<button class="btn btn-ghost" type="button" data-clear-search-filters>
+                  ${icons.x}<span>${t("clearFilters")}</span>
+                </button>`
+              : ""
+          }
         </div>`;
       return;
     }
 
     if (!items.length) {
-      container.innerHTML = `
+      const pagedSearch = search.mode === "search";
+      const filtered = searchFilterActive();
+      container.innerHTML =
+        `
         <div class="empty grid-empty">
-          <h2>No ${typeLabel(search.type)} found</h2>
-          <p>Tap “All”, or try a different search.</p>
-        </div>`;
+          <h2>${
+            filtered
+              ? t("noFilterMatches")
+              : pagedSearch
+              ? t("noTypeOnPage")
+              : t("noTypeFound")
+          }</h2>
+          <p>${
+            filtered
+              ? t("clearFiltersHelp")
+              : pagedSearch
+              ? t("narrowPageHelp")
+              : t("narrowHelp")
+          }</p>
+          ${
+            filtered
+              ? `<button class="btn btn-ghost" type="button" data-clear-search-filters>
+                  ${icons.x}<span>${t("clearFilters")}</span>
+                </button>`
+              : ""
+          }
+        </div>` + (pagedSearch ? loadMoreHtml() : "");
       return;
     }
 
-    container.innerHTML = items
-      .map((item, index) => cardHtml(item, index))
-      .join("");
+    container.innerHTML =
+      items.map((item, index) => cardHtml(item, index)).join("") +
+      loadMoreHtml();
+  }
+
+  function browseHeading(type) {
+    if (type === "movie") return t("browseMoviesTitle");
+    if (type === "tv") return t("browseSeriesTitle");
+    return t("browseAllTitle");
+  }
+
+  function syncBrowseButton() {
+    const button = document.getElementById("browse-all");
+    if (!button) return;
+
+    const browsing = state.search.mode === "browse";
+    button.classList.toggle("is-active", browsing);
+    button.setAttribute("aria-pressed", String(browsing));
+    button.title = browsing
+      ? t("backToTrendingTitle")
+      : t("browseFullTitle");
+
+    const label = button.querySelector("span");
+    if (label) {
+      label.textContent = browsing ? t("trendingInstead") : t("browseAll");
+    }
+  }
+
+  function loadMoreHtml() {
+    const search = state.search;
+    const paged = search.mode === "browse" || search.mode === "search";
+
+    if (!paged || !search.results.length || !search.totalPages) return "";
+
+    if (search.page >= search.totalPages) {
+      return `
+        <p class="results-end grid-empty">${
+          search.mode === "browse" ? t("endBrowse") : t("endSearch")
+        }</p>`;
+    }
+
+    return `
+      <div class="results-more grid-empty">
+        <button class="btn btn-ghost" type="button" data-load-more ${
+          search.loadingMore ? "disabled" : ""
+        }>
+          <span>${search.loadingMore ? t("loading") : t("loadMore")}</span>
+        </button>
+        <span class="muted">${t("pageOf", {
+          page: search.page,
+          total: search.totalPages,
+        })}</span>
+      </div>`;
   }
 
   function goToCollection(list) {
@@ -1818,7 +2231,7 @@
     const title = titleInput ? titleInput.value.trim() : "";
 
     if (!title) {
-      if (errorElement) errorElement.textContent = "Give the title a name first.";
+      if (errorElement) errorElement.textContent = t("giveName");
       if (titleInput) titleInput.focus();
       return;
     }
@@ -1829,8 +2242,7 @@
 
     if (posterRaw && !poster) {
       if (errorElement) {
-        errorElement.textContent =
-          "The poster URL needs to start with http:// or https://.";
+        errorElement.textContent = t("posterHttp");
       }
       if (posterInput) posterInput.focus();
       return;
@@ -1931,13 +2343,21 @@
       );
     });
 
-    toast(`Added “${title}” to ${LISTS[list].name}`);
+    toast(
+      t("addedTitleToList", {
+        title,
+        list: t(
+          { liked: "like", watchlist: "watchlist", favorite: "favorites" }[list]
+        ),
+      })
+    );
     goToCollection(list);
   }
 
   function enterAdd() {
     ensureGenres().then(() => {
       if (state.showSetup) return;
+      refreshSearchGenreOptions();
       if (state.search.source === "manual") {
         renderRoute();
       } else {
@@ -1966,6 +2386,9 @@
     state.search.mode = "trending";
     state.search.loading = true;
     state.search.error = "";
+    state.search.page = 0;
+    state.search.totalPages = 0;
+    state.search.loadingMore = false;
     renderAddResults();
 
     try {
@@ -1981,6 +2404,22 @@
         renderAddResults();
       }
     }
+  }
+
+  function onSearchFiltersChange() {
+    const search = state.search;
+
+    if (search.mode === "browse") {
+      loadBrowse(true);
+      return;
+    }
+
+    if (search.mode === "search" && search.query.trim()) {
+      runSearch(search.query);
+      return;
+    }
+
+    renderAddResults();
   }
 
   function onSearchInput(value) {
@@ -2008,34 +2447,201 @@
     searchTimer = setTimeout(() => runSearch(trimmed), 320);
   }
 
-  async function runSearch(query) {
-    const trimmed = (query || state.search.query).trim();
+  async function runSearch(query, options) {
+    const more = Boolean(options && options.more);
+
+    if (more && (state.search.loading || state.search.loadingMore)) return;
+
+    const trimmed = more
+      ? state.search.query.trim()
+      : (query || state.search.query).trim();
+
     if (!trimmed) {
       onSearchInput("");
       return;
     }
 
-    const sequence = ++searchSeq;
+    const page = more ? state.search.page + 1 : 1;
+    if (more && page > state.search.totalPages) return;
+
+    const sequence = more ? searchSeq : ++searchSeq;
     state.search.query = trimmed;
     state.search.mode = "search";
-    state.search.loading = true;
     state.search.error = "";
+
+    if (more) {
+      state.search.loadingMore = true;
+    } else {
+      state.search.loading = true;
+      state.search.page = 0;
+      state.search.totalPages = 0;
+      state.search.results = [];
+    }
+
     renderAddResults();
 
     try {
-      const data = await api("/search/multi", {
-        query: trimmed,
-        include_adult: "false",
-      });
+      const type = state.search.type;
+      const year = state.search.filters.year;
+      const requests = [];
 
+      // Search each media type directly so the release-year filter can be sent
+      // to TMDB (the /search/multi endpoint has no year parameter).
+      if (type !== "tv") {
+        const params = {
+          query: trimmed,
+          include_adult: "false",
+          page,
+        };
+        if (year !== "all") params.year = year;
+        requests.push({
+          mediaType: "movie",
+          request: api("/search/movie", params),
+        });
+      }
+
+      if (type !== "movie") {
+        const params = {
+          query: trimmed,
+          include_adult: "false",
+          page,
+        };
+        if (year !== "all") params.first_air_date_year = year;
+        requests.push({
+          mediaType: "tv",
+          request: api("/search/tv", params),
+        });
+      }
+
+      const pages = await Promise.all(requests.map((entry) => entry.request));
       if (sequence !== searchSeq) return;
-      state.search.results = data.results.filter(isMedia).map(normalize);
+
+      const groups = pages.map((data, index) =>
+        (data.results || [])
+          .map((item) =>
+            normalize({
+              ...item,
+              mediaType: requests[index].mediaType,
+            })
+          )
+          .filter((item) => item.id)
+      );
+      const fresh = interleaveResults(groups);
+      const seen = new Set(state.search.results.map(keyOf));
+      state.search.results = more
+        ? state.search.results.concat(
+            fresh.filter((item) => !seen.has(keyOf(item)))
+          )
+        : fresh;
+      state.search.page = page;
+      state.search.totalPages = Math.max(
+        1,
+        Math.min(
+          TMDB_PAGE_LIMIT,
+          ...pages.map((data) => Number(data.total_pages) || 1)
+        )
+      );
     } catch (error) {
       if (sequence !== searchSeq) return;
       if (!handleAuthError(error)) state.search.error = error.message;
     } finally {
       if (sequence === searchSeq) {
         state.search.loading = false;
+        state.search.loadingMore = false;
+        renderAddResults();
+      }
+    }
+  }
+
+  // "Browse all" pages through TMDB's discover feed. With the type filter on
+  // "All", fetch movies and series for the same page and merge them.
+  async function loadBrowse(reset) {
+    const more = !reset;
+
+    if (more && (state.search.loading || state.search.loadingMore)) return;
+
+    const page = more ? state.search.page + 1 : 1;
+    if (more && page > state.search.totalPages) return;
+
+    const sequence = reset ? ++searchSeq : searchSeq;
+    const type = state.search.type;
+
+    state.search.source = "search";
+    state.search.mode = "browse";
+    state.search.query = "";
+    state.search.error = "";
+
+    if (more) {
+      state.search.loadingMore = true;
+    } else {
+      state.search.loading = true;
+      state.search.page = 0;
+      state.search.totalPages = 0;
+      state.search.results = [];
+    }
+
+    renderAddResults();
+
+    try {
+      const requests = [];
+
+      if (type !== "tv") {
+        requests.push({
+          mediaType: "movie",
+          request: api("/discover/movie", {
+            sort_by: "popularity.desc",
+            include_adult: "false",
+            page,
+            ...discoverFilterParams("movie"),
+          }),
+        });
+      }
+
+      if (type !== "movie") {
+        requests.push({
+          mediaType: "tv",
+          request: api("/discover/tv", {
+            sort_by: "popularity.desc",
+            include_adult: "false",
+            page,
+            ...discoverFilterParams("tv"),
+          }),
+        });
+      }
+
+      const pages = await Promise.all(requests.map((entry) => entry.request));
+      if (sequence !== searchSeq) return;
+
+      const fresh = pages.flatMap((data, index) =>
+        (data.results || []).map((item) =>
+          normalize({ ...item, mediaType: requests[index].mediaType })
+        )
+      );
+      const seen = new Set(state.search.results.map(keyOf));
+
+      if (more) {
+        state.search.results = state.search.results.concat(
+          fresh.filter((item) => !seen.has(keyOf(item)))
+        );
+      } else {
+        state.search.results = fresh;
+      }
+
+      state.search.page = page;
+      state.search.totalPages = Math.max(
+        1,
+        Math.min(
+          TMDB_PAGE_LIMIT,
+          ...pages.map((data) => Number(data.total_pages) || 1)
+        )
+      );
+    } catch (error) {
+      if (sequence !== searchSeq) return;
+      if (!handleAuthError(error)) state.search.error = error.message;
+    } finally {
+      if (sequence === searchSeq) {
+        state.search.loading = false;
+        state.search.loadingMore = false;
         renderAddResults();
       }
     }
@@ -2078,11 +2684,9 @@
     saveLibrary();
 
     if (!stillSaved && existed) {
-      toast("Removed from your library");
-    } else if (nowOn) {
-      toast(`Added to ${LISTS[list].name}`);
+      toast(t("removedFromLibrary"));
     } else {
-      toast(`Removed from ${LISTS[list].name}`);
+      toast(t(listToast(list, nowOn)));
     }
 
     if (state.route.name === "add") {
@@ -2116,15 +2720,15 @@
     if (!poster) return;
 
     const messages = {
-      liked: "Liked",
-      watchlist: "Saved to watchlist",
-      favorite: "Added to favorites",
+      liked: t("savedLiked"),
+      watchlist: t("savedWatchlist"),
+      favorite: t("savedFavorite"),
     };
 
     const layer = document.createElement("span");
     layer.className = "save-layer";
     layer.innerHTML = `<span class="save-layer-inner">${icons.check}<span>${
-      messages[list] || "Saved"
+      messages[list] || t("saved")
     }</span></span>`;
 
     poster.appendChild(layer);
@@ -2197,26 +2801,31 @@
     const genres = genreNames(item);
     const votes =
       item.voteCount > 0
-        ? `${formatNumber(item.voteCount)} vote${
-            item.voteCount === 1 ? "" : "s"
-          }`
-        : "No votes yet";
+        ? t("votes", { n: formatNumber(item.voteCount) })
+        : t("noVotes");
 
     root.innerHTML = `
       <div class="modal-backdrop">
         <div class="modal-panel" role="dialog" aria-modal="true" aria-labelledby="modal-title">
-          <div class="modal-hero ${backdrop ? "" : "no-image"}" ${
-      backdrop ? `style="background-image:url('${escapeHtml(backdrop)}')"` : ""
-    }>
-            <button class="icon-btn modal-close" type="button" data-close aria-label="Close">
+          <div class="modal-hero ${backdrop ? "" : "no-image"}">
+            ${
+              backdrop
+                ? `<div class="modal-hero-media"><img src="${escapeHtml(
+                    backdrop
+                  )}" alt="" /></div>`
+                : ""
+            }
+            <button class="icon-btn modal-close" type="button" data-close aria-label="${t(
+              "close"
+            )}">
               ${icons.x}
             </button>
             <div class="modal-hero-text">
               <h2 id="modal-title">${escapeHtml(item.title)}</h2>
               <p>
-                ${item.mediaType === "movie" ? "Movie" : "Series"} · ${yearOf(
-      item
-    )} · ★ ${ratingLabel(item)} · ${votes}
+                ${
+                  item.mediaType === "movie" ? t("movie") : t("seriesOne")
+                }, ${yearOf(item)}, ★ ${ratingLabel(item)}, ${votes}
               </p>
             </div>
           </div>
@@ -2232,7 +2841,7 @@
 
             <div class="modal-info">
               <p class="modal-overview">
-                ${escapeHtml(item.overview || "No overview available yet.")}
+                ${escapeHtml(item.overview || t("noOverview"))}
               </p>
 
               ${
@@ -2250,13 +2859,13 @@
               <div class="modal-links">
                 ${
                   item.custom
-                    ? `<p class="modal-source">Custom entry · stored only in this browser</p>`
+                    ? `<p class="modal-source">${t("customStored")}</p>`
                     : `<a
                         class="btn btn-ghost"
                         href="https://www.themoviedb.org/${item.mediaType}/${item.id}"
                         target="_blank"
                         rel="noreferrer"
-                      >View on TMDB ${icons.arrowUpRight}</a>`
+                      >${t("viewOnTmdb")} ${icons.arrowUpRight}</a>`
                 }
               </div>
             </div>
@@ -2274,7 +2883,7 @@
     const errorElement = document.getElementById("token-error");
 
     if (!trimmed) {
-      if (errorElement) errorElement.textContent = "Paste a key first.";
+      if (errorElement) errorElement.textContent = t("pasteKeyFirst");
       return;
     }
 
@@ -2286,7 +2895,7 @@
 
     if (button) {
       button.disabled = true;
-      button.textContent = "Checking…";
+      button.textContent = t("checking");
     }
 
     try {
@@ -2298,7 +2907,7 @@
       if (errorElement) errorElement.textContent = error.message;
       if (button) {
         button.disabled = false;
-        button.textContent = "Save & continue";
+        button.textContent = t("saveContinue");
       }
       return;
     }
@@ -2324,12 +2933,29 @@
       }
     }
 
-    toast("TMDB connected");
+    toast(t("tmdbConnected"));
   }
 
   /* ------------------------------------------------------------
    * Events
    * ---------------------------------------------------------- */
+
+  const BACK_TO_TOP_AT = 480;
+
+  function updateBackToTop() {
+    const button = document.getElementById("back-to-top");
+    if (!button) return;
+
+    const show = window.scrollY > BACK_TO_TOP_AT;
+    button.classList.toggle("is-visible", show);
+    button.tabIndex = show ? 0 : -1;
+
+    if (show) {
+      button.removeAttribute("aria-hidden");
+    } else {
+      button.setAttribute("aria-hidden", "true");
+    }
+  }
 
   function bindScrollHeader() {
     const header = document.querySelector(".site-header");
@@ -2337,83 +2963,25 @@
 
     const update = () => {
       header.classList.toggle("is-scrolled", window.scrollY > 8);
+      updateBackToTop();
     };
 
     update();
     window.addEventListener("scroll", update, { passive: true });
-  }
-
-  function bindPointerEffects() {
-    if (!window.matchMedia("(hover: hover) and (pointer: fine)").matches) return;
-
-    let frame = 0;
-    let pending = null;
-
-    document.addEventListener(
-      "pointermove",
-      (event) => {
-        const element = event.target;
-        if (!element || !element.closest) return;
-
-        const card = element.closest(".card");
-        if (!card) return;
-
-        const poster = card.querySelector(".poster");
-        if (!poster) return;
-
-        pending = { card, poster, x: event.clientX, y: event.clientY };
-        if (frame) return;
-
-        frame = requestAnimationFrame(() => {
-          frame = 0;
-          if (!pending) return;
-
-          const { card: target, poster: face, x, y } = pending;
-          pending = null;
-
-          const rect = face.getBoundingClientRect();
-          if (!rect.width || !rect.height) return;
-
-          const px = x - rect.left;
-          const py = y - rect.top;
-
-          target.style.setProperty("--mx", px.toFixed(1) + "px");
-          target.style.setProperty("--my", py.toFixed(1) + "px");
-          target.style.setProperty(
-            "--ry",
-            ((px / rect.width - 0.5) * 7).toFixed(2) + "deg"
-          );
-          target.style.setProperty(
-            "--rx",
-            ((0.5 - py / rect.height) * 7).toFixed(2) + "deg"
-          );
-        });
-      },
-      { passive: true }
-    );
-
-    document.addEventListener(
-      "pointerout",
-      (event) => {
-        const element = event.target;
-        if (!element || !element.closest) return;
-
-        const card = element.closest(".card");
-        if (!card) return;
-        if (event.relatedTarget && card.contains(event.relatedTarget)) return;
-
-        card.style.removeProperty("--mx");
-        card.style.removeProperty("--my");
-        card.style.removeProperty("--rx");
-        card.style.removeProperty("--ry");
-      },
-      { passive: true }
-    );
+    window.addEventListener("resize", update, { passive: true });
   }
 
   function bindEvents() {
     document.addEventListener("click", (event) => {
       const target = event.target;
+
+      if (target.closest("[data-back-to-top]")) {
+        const reduce = window.matchMedia(
+          "(prefers-reduced-motion: reduce)"
+        ).matches;
+        window.scrollTo({ top: 0, behavior: reduce ? "auto" : "smooth" });
+        return;
+      }
 
       const dropdownTrigger = target.closest(".dropdown-trigger");
       if (dropdownTrigger) {
@@ -2451,7 +3019,7 @@
         genreMode.innerHTML = typing ? icons.list : icons.pencil;
         genreMode.setAttribute(
           "aria-label",
-          typing ? "Choose a genre from the list" : "Type a custom genre"
+          typing ? t("chooseGenreList") : t("typeCustomGenre")
         );
         genreMode.title = genreMode.getAttribute("aria-label");
 
@@ -2509,7 +3077,29 @@
             element === searchType
           );
         });
-        renderAddResults();
+
+        if (
+          state.search.mode === "browse" &&
+          state.search.source === "search"
+        ) {
+          loadBrowse(true);
+        } else if (
+          state.search.mode === "search" &&
+          state.search.source === "search" &&
+          state.search.query.trim()
+        ) {
+          runSearch(state.search.query);
+        } else {
+          renderAddResults();
+        }
+        return;
+      }
+
+      const clearSearchFilters = target.closest("[data-clear-search-filters]");
+      if (clearSearchFilters) {
+        state.search.filters = { genre: "all", year: "all", rating: "all" };
+        renderRoute();
+        onSearchFiltersChange();
         return;
       }
 
@@ -2563,10 +3153,36 @@
 
       const retry = target.closest("[data-retry]");
       if (retry) {
-        if (state.search.query.trim()) {
+        if (state.search.mode === "browse") {
+          loadBrowse(true);
+        } else if (state.search.query.trim()) {
           runSearch(state.search.query);
         } else {
           loadTrending(true);
+        }
+        return;
+      }
+
+      const loadMore = target.closest("[data-load-more]");
+      if (loadMore) {
+        if (state.search.mode === "browse") {
+          loadBrowse(false);
+        } else if (state.search.mode === "search") {
+          runSearch(state.search.query, { more: true });
+        }
+        return;
+      }
+
+      const browse = target.closest("[data-browse]");
+      if (browse) {
+        if (state.search.mode === "browse") {
+          loadTrending(true);
+        } else {
+          const input = document.getElementById("search-input");
+          if (input) input.value = "";
+          const clear = document.getElementById("search-clear");
+          if (clear) clear.hidden = true;
+          loadBrowse(true);
         }
         return;
       }
@@ -2659,7 +3275,6 @@
     }
 
     bindScrollHeader();
-    bindPointerEffects();
   }
 
   /* ------------------------------------------------------------
